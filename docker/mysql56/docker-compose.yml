@@ -1,0 +1,18 @@
+services:
+  mysql56:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: local/mysql56:1.0
+    container_name: mysql56
+    environment:
+      MYSQL_ROOT_PASSWORD: "123456"
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql56-data:/var/lib/mysql
+    restart: unless-stopped
+
+volumes:
+  mysql56-data:
