@@ -133,5 +133,4 @@ mini-spring/src/main/java/com/example/minispring/test
 - 只扫描文件系统 class，不扫描 jar
 - 不支持循环依赖
 - 不支持 AOP
-- 不支持构造器注入
 - 不支持复杂类型转换
