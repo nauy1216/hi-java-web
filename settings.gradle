@@ -3,3 +3,6 @@ rootProject.name = 'hi-java-web'
 
 // 注册 min-tomcat 子项目，对应 ./min-tomcat 目录。
 include 'min-tomcat'
+
+// 注册 mini-spring 子项目，对应 ./mini-spring 目录。
+include 'mini-spring'

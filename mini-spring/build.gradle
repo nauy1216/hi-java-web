@@ -1,0 +1,20 @@
+plugins {
+    // application 插件提供 run 任务，方便在 IDEA 或命令行直接运行示例 main 方法。
+    id 'application'
+}
+
+java {
+    // 使用 JDK 17，和当前工作区保持一致。
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+application {
+    // mini-spring 的演示入口。
+    mainClass = 'com.example.minispring.demo.Main'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // 源码中包含中文注释，统一使用 UTF-8 编译。
+    options.encoding = 'UTF-8'
+}
