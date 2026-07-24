@@ -6,6 +6,7 @@ import java.io.StringReader;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -64,6 +65,7 @@ public final class MockHttpServletRequestFactory {
         private final String httpMethod;
         private final Map<String, String> parameters;
         private final String body;
+        private final Map<String, Object> attributes = new LinkedHashMap<>();
 
         /**
          * 创建调用处理器。
@@ -95,6 +97,13 @@ public final class MockHttpServletRequestFactory {
             }
             if ("getReader".equals(method.getName())) {
                 return new BufferedReader(new StringReader(body));
+            }
+            if ("setAttribute".equals(method.getName())) {
+                attributes.put((String) args[0], args[1]);
+                return null;
+            }
+            if ("getAttribute".equals(method.getName())) {
+                return attributes.get((String) args[0]);
             }
             if ("toString".equals(method.getName())) {
                 return "MockHttpServletRequest";

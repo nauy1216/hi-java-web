@@ -158,20 +158,20 @@ public String list(@RequestParam("name") String name) {
 
 目标：从只返回字符串，扩展到更接近真实 MVC。
 
-- [ ] `ReturnValueHandler`
+- [x] `ReturnValueHandler`
   - 判断 Controller 方法返回值如何处理。
   - 不同返回类型交给不同处理器。
 
-- [ ] `StringReturnValueHandler`
+- [x] `StringReturnValueHandler`
   - 有 `@ResponseBody` 时作为普通文本写入响应体。
   - 没有 `@ResponseBody` 时可以理解为视图名。
 
-- [ ] `JsonReturnValueHandler`
+- [x] `JsonReturnValueHandler`
   - 对对象、集合、Map 做简单 JSON 输出。
   - 初期可以自己实现非常小的 JSON 序列化工具。
   - 只覆盖学习项目常见类型，不追求完整 JSON 标准。
 
-- [ ] `ModelAndView`
+- [x] `ModelAndView`
   - 保存视图名与模型数据。
   - 为学习传统 Spring MVC 的视图渲染做准备。
 

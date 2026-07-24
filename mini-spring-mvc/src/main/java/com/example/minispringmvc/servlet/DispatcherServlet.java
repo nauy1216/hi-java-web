@@ -12,6 +12,7 @@ import com.example.minispringmvc.handler.HandlerAdapter;
 import com.example.minispringmvc.handler.HandlerMapping;
 import com.example.minispringmvc.handler.HandlerMethod;
 import com.example.minispringmvc.handler.SimpleHandlerMapping;
+import com.example.minispringmvc.response.ReturnValueHandlerComposite;
 
 import javax.servlet.ServletConfig;
 import javax.servlet.ServletException;
@@ -53,6 +54,7 @@ public class DispatcherServlet extends HttpServlet {
     private ApplicationContext applicationContext;
     private HandlerMapping handlerMapping;
     private HandlerAdapter handlerAdapter;
+    private ReturnValueHandlerComposite returnValueHandlers;
     private boolean ownsApplicationContext;
 
     /**
@@ -70,6 +72,7 @@ public class DispatcherServlet extends HttpServlet {
         this.ownsApplicationContext = true;
         this.handlerMapping = new SimpleHandlerMapping(applicationContext, basePackage);
         this.handlerAdapter = new HandlerAdapter(applicationContext.getBean(ConversionService.class));
+        this.returnValueHandlers = ReturnValueHandlerComposite.defaultHandlers();
     }
 
     /**
@@ -85,6 +88,7 @@ public class DispatcherServlet extends HttpServlet {
         this.ownsApplicationContext = false;
         this.handlerMapping = new SimpleHandlerMapping(applicationContext, basePackage);
         this.handlerAdapter = new HandlerAdapter(applicationContext.getBean(ConversionService.class));
+        this.returnValueHandlers = ReturnValueHandlerComposite.defaultHandlers();
     }
 
     /**
@@ -105,7 +109,7 @@ public class DispatcherServlet extends HttpServlet {
             String lookupPath = resolveLookupPath(request);
             HandlerMethod handlerMethod = handlerMapping.getHandler(requestMethod, lookupPath);
             Object returnValue = handlerAdapter.handle(handlerMethod, request, response);
-            writeReturnValue(handlerMethod, returnValue, response);
+            returnValueHandlers.handleReturnValue(returnValue, handlerMethod, request, response);
         } catch (NoHandlerFoundException ex) {
             writeError(response, HttpServletResponse.SC_NOT_FOUND, ex.getMessage());
         } catch (HttpRequestMethodNotSupportedException ex) {
@@ -214,31 +218,6 @@ public class DispatcherServlet extends HttpServlet {
             return normalizePath(requestUri.substring(contextPath.length()));
         }
         return normalizePath(requestUri);
-    }
-
-    /**
-     * 写 Controller 返回值。
-     *
-     * @param handlerMethod 当前处理方法
-     * @param returnValue Controller 返回值
-     * @param response HTTP 响应
-     * @throws IOException 写响应失败时抛出
-     */
-    private void writeReturnValue(HandlerMethod handlerMethod,
-                                  Object returnValue,
-                                  HttpServletResponse response) throws IOException {
-        if (returnValue == null) {
-            response.setStatus(HttpServletResponse.SC_NO_CONTENT);
-            return;
-        }
-        if (!handlerMethod.isResponseBody()) {
-            throw new IllegalStateException("View rendering is not implemented yet, please add @ResponseBody on "
-                    + handlerMethod.getMethod());
-        }
-
-        response.setStatus(HttpServletResponse.SC_OK);
-        response.setContentType("text/plain;charset=UTF-8");
-        response.getWriter().write(String.valueOf(returnValue));
     }
 
     /**
