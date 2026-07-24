@@ -129,18 +129,22 @@ public interface DisposableBean {
 
 ### 7. JDK 动态代理
 
+状态：已实现。
+
 目标：
 
-- 只代理实现了接口的 Bean
-- 理解“从容器拿到的 Bean 可能是代理对象”
-- 可基于 `BeanPostProcessor` 实现
+- [x] 只代理实现了接口的 Bean
+- [x] 理解“从容器拿到的 Bean 可能是代理对象”
+- [x] 可基于 `BeanPostProcessor` 实现
 
 ### 8. 简单 @Log 注解
 
+状态：已实现。
+
 目标：
 
-- 新增 `@Log`
-- 标注方法后自动打印方法入参、返回值、耗时
+- [x] 新增 `@Log`
+- [x] 标注方法后自动打印方法入参、返回值、耗时
 
 示例：
 

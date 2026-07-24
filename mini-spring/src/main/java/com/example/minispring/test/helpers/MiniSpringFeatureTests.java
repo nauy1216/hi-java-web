@@ -1,13 +1,17 @@
 package com.example.minispring.test.helpers;
 
+import com.example.minispring.aop.LogAnnotationBeanPostProcessor;
 import com.example.minispring.context.ApplicationContext;
 import com.example.minispring.test.processor.LifecycleTraceBeanPostProcessor;
 import com.example.minispring.test.repository.UserRepository;
 import com.example.minispring.test.service.AppInfoService;
+import com.example.minispring.test.service.GreetingService;
 import com.example.minispring.test.service.QualifiedUserService;
 import com.example.minispring.test.service.RequestIdGenerator;
 import com.example.minispring.test.service.ResourceHolder;
 import com.example.minispring.test.service.UserService;
+
+import java.lang.reflect.Proxy;
 
 import static com.example.minispring.test.helpers.TestAssertions.assertEquals;
 import static com.example.minispring.test.helpers.TestAssertions.assertNotSame;
@@ -38,7 +42,9 @@ public final class MiniSpringFeatureTests {
         UserRepository namedRepository = context.getBean("userRepository", UserRepository.class);
         QualifiedUserService qualifiedUserService = context.getBean(QualifiedUserService.class);
         ResourceHolder resourceHolder = context.getBean(ResourceHolder.class);
+        GreetingService greetingService = context.getBean(GreetingService.class);
         LifecycleTraceBeanPostProcessor processor = context.getBean(LifecycleTraceBeanPostProcessor.class);
+        LogAnnotationBeanPostProcessor logProcessor = context.getBean(LogAnnotationBeanPostProcessor.class);
 
         assertBeanPostProcessor(processor);
         assertPostConstruct(userService, appInfoService);
@@ -47,6 +53,7 @@ public final class MiniSpringFeatureTests {
         assertValue(appInfoService);
         assertGetBean(userRepository, namedRepository);
         assertQualifier(qualifiedUserService);
+        assertAop(greetingService, logProcessor);
         assertScope(context, userService);
         assertBusinessMethod(userService);
         assertCloseAndDisposableBean(context, resourceHolder);
@@ -150,6 +157,30 @@ public final class MiniSpringFeatureTests {
         String message = qualifiedUserService.hello(1001L);
         assertEquals("Qualified hello mysql-user-1001", message, "@Qualifier should inject mysqlUserRepository");
         System.out.println("[test] @Qualifier selected named dependency");
+    }
+
+    /**
+     * 验证简化版 AOP。
+     *
+     * <p>这里重点验证三件事：</p>
+     *
+     * <ol>
+     *   <li>从容器拿到的是 JDK 动态代理对象</li>
+     *   <li>调用接口方法仍然可以得到正确业务结果</li>
+     *   <li>{@code @Log} 对应的 BeanPostProcessor 记录到了方法调用</li>
+     * </ol>
+     *
+     * @param greetingService 被 AOP 代理的接口 Bean
+     * @param logProcessor 处理 @Log 的 BeanPostProcessor
+     */
+    private static void assertAop(GreetingService greetingService, LogAnnotationBeanPostProcessor logProcessor) {
+        assertTrue(Proxy.isProxyClass(greetingService.getClass()), "AOP bean should be JDK proxy");
+        String message = greetingService.greet("mini-spring");
+        assertEquals("Hello mini-spring", message, "AOP proxy should return target method result");
+        assertTrue(logProcessor.hasInvocation("defaultGreetingService", "greet"), "@Log should intercept greet method");
+        assertTrue(logProcessor.getInvocationCount("defaultGreetingService", "greet") == 1,
+                "@Log should record one greet invocation");
+        System.out.println("[test] AOP JDK proxy and @Log passed");
     }
 
     /**
