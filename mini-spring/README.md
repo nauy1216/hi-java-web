@@ -13,6 +13,7 @@
 | `@Component` | 标记 Bean 类 |
 | 单例 Bean | 容器启动时创建所有 Bean |
 | `@Scope` | 支持 `singleton` 和 `prototype` |
+| 构造器注入 | 单构造器参数按类型注入 |
 | `@Autowired` | 字段依赖注入 |
 | `@Value` | 从 `application.properties` 注入配置 |
 | `@PostConstruct` | 属性注入完成后执行初始化方法 |
@@ -42,6 +43,7 @@
 [test] BeanPostProcessor after: appInfoService
 [test] BeanPostProcessor before/after executed
 [test] @PostConstruct executed
+[test] constructor injection injected dependencies
 [test] @Autowired injected dependencies
 [test] @Value injected configuration values
 [test] @ComponentScan scanned test package
@@ -80,11 +82,14 @@ Service：
 ```java
 @Component
 public class UserService {
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
     @Value("${app.name}")
     private String appName;
+
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     @PostConstruct
     public void init() {
@@ -115,7 +120,7 @@ mini-spring/src/main/java/com/example/minispring/test
 | `config/AppConfig.java` | `@ComponentScan` |
 | `repository/MemoryUserRepository.java` | `@Component("userRepository")` 自定义 Bean 名称 |
 | `service/AppInfoService.java` | `@Component`、`@Value`、`@PostConstruct` |
-| `service/UserService.java` | `@Component`、`@Autowired`、`@PostConstruct` |
+| `service/UserService.java` | `@Component`、构造器注入、`@Autowired`、`@PostConstruct` |
 | `service/RequestIdGenerator.java` | `@Scope("prototype")` |
 | `processor/LifecycleTraceBeanPostProcessor.java` | `BeanPostProcessor` |
 | `helpers/MiniSpringFeatureTests.java` | 覆盖所有已实现功能的测试逻辑 |

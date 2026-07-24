@@ -38,7 +38,8 @@ public final class MiniSpringFeatureTests {
 
         assertBeanPostProcessor(processor);
         assertPostConstruct(userService, appInfoService);
-        assertAutowired(userService, appInfoService, userRepository);
+        assertConstructorInjection(userService, userRepository);
+        assertAutowired(userService, appInfoService);
         assertValue(appInfoService);
         assertGetBean(userRepository, namedRepository);
         assertScope(context, userService);
@@ -88,16 +89,23 @@ public final class MiniSpringFeatureTests {
     }
 
     /**
-     * 验证 {@code @Autowired} 已完成依赖注入。
+     * 验证构造器注入已完成依赖注入。
+     *
+     * @param userService 用户 Service
+     * @param userRepository 用户仓储
+     */
+    private static void assertConstructorInjection(UserService userService, UserRepository userRepository) {
+        assertSame(userRepository, userService.getUserRepository(), "constructor should inject UserRepository");
+        System.out.println("[test] constructor injection injected dependencies");
+    }
+
+    /**
+     * 验证 {@code @Autowired} 字段注入仍然可用。
      *
      * @param userService 用户 Service
      * @param appInfoService 应用信息 Service
-     * @param userRepository 用户仓储
      */
-    private static void assertAutowired(UserService userService,
-                                        AppInfoService appInfoService,
-                                        UserRepository userRepository) {
-        assertSame(userRepository, userService.getUserRepository(), "@Autowired should inject UserRepository");
+    private static void assertAutowired(UserService userService, AppInfoService appInfoService) {
         assertSame(appInfoService, userService.getAppInfoService(), "@Autowired should inject AppInfoService");
         System.out.println("[test] @Autowired injected dependencies");
     }

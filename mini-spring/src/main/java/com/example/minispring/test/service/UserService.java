@@ -12,13 +12,21 @@ import com.example.minispring.test.repository.UserRepository;
  */
 @Component
 public class UserService {
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
     @Autowired
     private AppInfoService appInfoService;
 
     private boolean initialized;
+
+    /**
+     * 构造器注入 UserRepository。
+     *
+     * @param userRepository 用户仓储依赖
+     */
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     /**
      * 初始化回调。

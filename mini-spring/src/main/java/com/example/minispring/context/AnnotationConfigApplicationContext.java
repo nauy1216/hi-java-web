@@ -13,12 +13,15 @@ import com.example.minispring.beans.factory.config.BeanPostProcessor;
 import com.example.minispring.util.ClassScanner;
 import com.example.minispring.util.PropertyResolver;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 基于注解配置的 ApplicationContext。
@@ -31,7 +34,7 @@ import java.util.Map;
  *   <li>创建 BeanDefinition</li>
  *   <li>优先实例化 BeanPostProcessor</li>
  *   <li>实例化 singleton Bean</li>
- *   <li>执行 {@code @Value} 和 {@code @Autowired} 注入</li>
+ *   <li>执行构造器注入、{@code @Value} 和 {@code @Autowired} 注入</li>
  *   <li>执行 BeanPostProcessor before</li>
  *   <li>执行 {@code @PostConstruct}</li>
  *   <li>执行 BeanPostProcessor after</li>
@@ -41,6 +44,7 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     private final Map<String, BeanDefinition> beanDefinitions = new LinkedHashMap<>();
     private final Map<String, Object> singletonObjects = new LinkedHashMap<>();
     private final List<BeanPostProcessor> beanPostProcessors = new ArrayList<>();
+    private final Set<String> creatingBeans = new HashSet<>();
     private final PropertyResolver propertyResolver = new PropertyResolver("application.properties");
 
     /**
@@ -68,6 +72,9 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
         BeanDefinition beanDefinition = beanDefinitions.get(name);
         if (beanDefinition != null && beanDefinition.isPrototype()) {
             return createAndInitializeBean(beanDefinition);
+        }
+        if (beanDefinition != null && beanDefinition.isSingleton()) {
+            return getOrCreateSingleton(beanDefinition);
         }
 
         Object bean = singletonObjects.get(name);
@@ -125,7 +132,7 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
         if (matchedDefinition.isPrototype()) {
             matchedBean = createAndInitializeBean(matchedDefinition);
         } else {
-            matchedBean = singletonObjects.get(matchedDefinition.getBeanName());
+            matchedBean = getOrCreateSingleton(matchedDefinition);
         }
         return type.cast(matchedBean);
     }
@@ -184,14 +191,10 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      */
     private void instantiateSingletons() {
         for (BeanDefinition beanDefinition : beanDefinitions.values()) {
-            if (singletonObjects.containsKey(beanDefinition.getBeanName())) {
-                continue;
-            }
             if (beanDefinition.isPrototype()) {
                 continue;
             }
-            Object bean = createBean(beanDefinition);
-            singletonObjects.put(beanDefinition.getBeanName(), bean);
+            getOrCreateSingleton(beanDefinition);
         }
     }
 
@@ -237,6 +240,35 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     }
 
     /**
+     * 获取或创建 singleton Bean。
+     *
+     * <p>构造器注入会递归调用 getBean，因此 singleton 需要支持按需创建。</p>
+     *
+     * @param beanDefinition Bean 定义
+     * @return singleton Bean
+     */
+    private Object getOrCreateSingleton(BeanDefinition beanDefinition) {
+        Object existing = singletonObjects.get(beanDefinition.getBeanName());
+        if (existing != null) {
+            return existing;
+        }
+
+        if (creatingBeans.contains(beanDefinition.getBeanName())) {
+            throw new BeansException("Circular constructor dependency detected for bean "
+                    + beanDefinition.getBeanName());
+        }
+
+        creatingBeans.add(beanDefinition.getBeanName());
+        try {
+            Object bean = createBean(beanDefinition);
+            singletonObjects.put(beanDefinition.getBeanName(), bean);
+            return bean;
+        } finally {
+            creatingBeans.remove(beanDefinition.getBeanName());
+        }
+    }
+
+    /**
      * 创建单个 Bean 实例。
      *
      * @param beanDefinition Bean 定义
@@ -244,10 +276,53 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      */
     private Object createBean(BeanDefinition beanDefinition) {
         try {
-            return beanDefinition.getBeanClass().getDeclaredConstructor().newInstance();
+            Constructor<?> constructor = resolveConstructor(beanDefinition.getBeanClass());
+            Object[] args = resolveConstructorArguments(constructor);
+            constructor.setAccessible(true);
+            return constructor.newInstance(args);
         } catch (Exception ex) {
             throw new BeansException("Failed to create bean " + beanDefinition.getBeanName(), ex);
         }
+    }
+
+    /**
+     * 选择用于创建 Bean 的构造器。
+     *
+     * <p>规则保持简单：优先使用唯一构造器；如果有无参构造器则使用无参构造器；
+     * 多个有参构造器时要求用户简化为一个，否则抛异常。</p>
+     *
+     * @param beanClass Bean 类型
+     * @return 构造器
+     */
+    private Constructor<?> resolveConstructor(Class<?> beanClass) {
+        Constructor<?>[] constructors = beanClass.getDeclaredConstructors();
+        if (constructors.length == 1) {
+            return constructors[0];
+        }
+
+        for (Constructor<?> constructor : constructors) {
+            if (constructor.getParameterCount() == 0) {
+                return constructor;
+            }
+        }
+
+        throw new BeansException("Multiple constructors found on " + beanClass.getName()
+                + ", please keep only one constructor for mini-spring");
+    }
+
+    /**
+     * 解析构造器参数。
+     *
+     * @param constructor 构造器
+     * @return 构造器参数值
+     */
+    private Object[] resolveConstructorArguments(Constructor<?> constructor) {
+        Class<?>[] parameterTypes = constructor.getParameterTypes();
+        Object[] args = new Object[parameterTypes.length];
+        for (int i = 0; i < parameterTypes.length; i++) {
+            args[i] = getBean(parameterTypes[i]);
+        }
+        return args;
     }
 
     /**
