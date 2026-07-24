@@ -1,9 +1,11 @@
-package com.example.minispring.test.helpers;
+package com.example.minispring.test;
 
 import com.example.minispring.aop.LogAnnotationBeanPostProcessor;
+import com.example.minispring.context.AnnotationConfigApplicationContext;
 import com.example.minispring.context.ApplicationContext;
 import com.example.minispring.context.env.ConversionService;
 import com.example.minispring.context.env.Environment;
+import com.example.minispring.test.config.AppConfig;
 import com.example.minispring.test.event.UserCreatedLogListener;
 import com.example.minispring.test.external.ExternalMessageClient;
 import com.example.minispring.test.processor.LifecycleTraceBeanPostProcessor;
@@ -19,32 +21,28 @@ import com.example.minispring.test.service.RequestIdGenerator;
 import com.example.minispring.test.service.ResourceHolder;
 import com.example.minispring.test.service.UserRegistrationService;
 import com.example.minispring.test.service.UserService;
+import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
 
-import static com.example.minispring.test.helpers.TestAssertions.assertEquals;
-import static com.example.minispring.test.helpers.TestAssertions.assertNotSame;
-import static com.example.minispring.test.helpers.TestAssertions.assertSame;
-import static com.example.minispring.test.helpers.TestAssertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * mini-spring 功能覆盖测试。
  *
- * <p>这个类集中验证当前 mini-spring 已实现的所有功能，Main 只负责启动容器并调用它。</p>
+ * <p>这个类集中验证当前 mini-spring 已实现的所有功能。
+ * 测试代码放在 {@code src/test/java}，主源码只保留框架本身，方便 mini-spring 作为库被其他项目依赖。</p>
  */
 public final class MiniSpringFeatureTests {
     /**
-     * 工具类不需要创建实例。
-     */
-    private MiniSpringFeatureTests() {
-    }
-
-    /**
      * 运行全部功能覆盖测试。
-     *
-     * @param context mini-spring 容器
      */
-    public static void runAll(ApplicationContext context) {
+    @Test
+    void shouldSupportAllImplementedMiniSpringFeatures() {
+        ApplicationContext context = new AnnotationConfigApplicationContext(AppConfig.class);
         UserService userService = context.getBean(UserService.class);
         AppInfoService appInfoService = context.getBean("appInfoService", AppInfoService.class);
         UserRepository userRepository = context.getBean(UserRepository.class);

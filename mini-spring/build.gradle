@@ -1,6 +1,18 @@
 plugins {
-    // application 插件提供 run 任务，方便在 IDEA 或命令行直接运行示例 main 方法。
-    id 'application'
+    // java-library 让 mini-spring 更像一个可被 mini-spring-mvc 依赖的开发库。
+    id 'java-library'
+}
+
+repositories {
+    // 测试框架从 Maven Central 获取。框架源码本身仍然不依赖第三方包。
+    mavenCentral()
+}
+
+dependencies {
+    // 使用 JUnit 5 编写标准单元测试，测试代码位于 src/test/java。
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    // Gradle 9 运行 JUnit Platform 测试时需要 launcher 位于测试运行时 classpath。
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
 }
 
 java {
@@ -9,12 +21,17 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
-application {
-    // mini-spring 的演示入口。
-    mainClass = 'com.example.minispring.test.Main'
-}
-
 tasks.withType(JavaCompile).configureEach {
     // 源码中包含中文注释，统一使用 UTF-8 编译。
     options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    // 启用 JUnit 5 平台。
+    useJUnitPlatform()
+
+    // 在命令行里展示通过/失败的测试，方便学习时观察执行结果。
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+    }
 }
