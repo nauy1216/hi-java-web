@@ -19,7 +19,9 @@
 | `@Autowired` | 字段依赖注入 |
 | `@Qualifier` | 同类型多个 Bean 时，按 Bean 名称指定注入对象 |
 | `@Primary` | 同类型多个 Bean 时，指定默认优先 Bean |
-| `@Value` | 从 `application.properties` 注入配置 |
+| `@Value` | 通过 Environment 读取配置并注入字段 |
+| `Environment` | 统一读取 JVM 系统属性、环境变量和 `application.properties` |
+| `ConversionService` | 把字符串配置转换成 Java 目标类型 |
 | `@PostConstruct` | 属性注入完成后执行初始化方法 |
 | `BeanPostProcessor` | Bean 初始化前后扩展点 |
 | `DisposableBean` | 容器关闭时释放 Bean 持有的资源 |
@@ -58,6 +60,8 @@
 [test] BeanPostProcessor before: userService
 [test] UserService @PostConstruct
 [test] BeanPostProcessor after: userService
+[test] BeanPostProcessor before: environmentDemoService
+[test] BeanPostProcessor after: environmentDemoService
 [test] BeanPostProcessor before: appInfoService
 [test] AppInfoService @PostConstruct, appName=mini-spring, appVersion=1.0.0
 [test] BeanPostProcessor after: appInfoService
@@ -72,6 +76,7 @@
 [test] constructor injection injected dependencies
 [test] @Autowired injected dependencies
 [test] @Value injected configuration values
+[test] Environment + ConversionService passed
 [test] @ComponentScan scanned test package
 [test] @Component registered beans
 [test] @Primary selected default dependency
@@ -177,6 +182,36 @@ public class ManualBeanConfig {
 }
 ```
 
+配置读取和类型转换：
+
+```properties
+server.port=8080
+feature.enabled=true
+timeout.millis=3000
+sample.rate=0.75
+app.mode=DEV
+```
+
+```java
+@Component
+public class EnvironmentDemoService {
+    @Value("${server.port}")
+    private int serverPort;
+
+    @Value("${feature.enabled}")
+    private boolean featureEnabled;
+
+    @Value("${app.mode}")
+    private AppMode appMode;
+
+    @Value("${missing.message:hello-default}")
+    private String defaultMessage;
+
+    @Autowired
+    private Environment environment;
+}
+```
+
 启动：
 
 ```java
@@ -268,6 +303,8 @@ mini-spring/src/main/java/com/example/minispring/test
 | `event/UserCreatedEvent.java` | 自定义 `ApplicationEvent` |
 | `event/UserCreatedLogListener.java` | `ApplicationListener<UserCreatedEvent>` 泛型监听器 |
 | `service/AppInfoService.java` | `@Component`、`@Value`、`@PostConstruct` |
+| `service/AppMode.java` | enum 类型转换测试 |
+| `service/EnvironmentDemoService.java` | `Environment`、`ConversionService`、多类型 `@Value` 注入 |
 | `service/GreetingService.java` | AOP 用接口，演示 JDK 动态代理 |
 | `service/DefaultGreetingService.java` | `@Log` 方法级增强 |
 | `service/UserService.java` | `@Component`、构造器注入、`@Autowired`、`@PostConstruct` |
@@ -279,8 +316,13 @@ mini-spring/src/main/java/com/example/minispring/test
 | `aop/LogAnnotationBeanPostProcessor.java` | 基于 BeanPostProcessor 创建 JDK 动态代理 |
 | `context/event/ApplicationEvent.java` | 事件基类 |
 | `context/event/ApplicationListener.java` | 事件监听器接口 |
+| `context/env/Environment.java` | 配置环境接口 |
+| `context/env/StandardEnvironment.java` | 标准配置环境实现 |
+| `context/env/ConversionService.java` | 类型转换接口 |
+| `context/env/DefaultConversionService.java` | 默认类型转换实现 |
 | `annotation/Configuration.java` | Java 配置类注解 |
 | `annotation/Bean.java` | 配置方法 Bean 注解 |
+| `resources/application.properties` | 测试配置项 |
 | `helpers/MiniSpringFeatureTests.java` | 覆盖所有已实现功能的测试逻辑 |
 | `helpers/TestAssertions.java` | 简单断言方法 |
 | `Main.java` | 启动容器并调用 helpers |
@@ -296,6 +338,7 @@ mini-spring/src/main/java/com/example/minispring/test
 - AOP 目前只增强“从容器获取到的代理对象”的方法调用，不处理目标类内部自调用
 - 事件机制目前是同步调用监听器，不支持异步事件线程池
 - 事件监听器目前通过 `ApplicationListener<E>` 泛型匹配事件类型，不支持注解式监听方法
+- Environment 当前支持 JVM 系统属性、环境变量和 `application.properties`，不支持 profile
+- ConversionService 当前内置常见类型和 enum 转换，暂不支持用户注册自定义 Converter
 - 只扫描文件系统 class，不扫描 jar
 - 不支持循环依赖
-- 不支持复杂类型转换

@@ -17,8 +17,11 @@ import com.example.minispring.beans.factory.DisposableBean;
 import com.example.minispring.beans.factory.config.BeanPostProcessor;
 import com.example.minispring.context.event.ApplicationEvent;
 import com.example.minispring.context.event.ApplicationListener;
+import com.example.minispring.context.env.ConversionService;
+import com.example.minispring.context.env.DefaultConversionService;
+import com.example.minispring.context.env.Environment;
+import com.example.minispring.context.env.StandardEnvironment;
 import com.example.minispring.util.ClassScanner;
-import com.example.minispring.util.PropertyResolver;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
@@ -55,7 +58,8 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     private final Map<String, Object> singletonObjects = new LinkedHashMap<>();
     private final List<BeanPostProcessor> beanPostProcessors = new ArrayList<>();
     private final Set<String> creatingBeans = new HashSet<>();
-    private final PropertyResolver propertyResolver = new PropertyResolver("application.properties");
+    private final ConversionService conversionService = new DefaultConversionService();
+    private final Environment environment = new StandardEnvironment("application.properties", conversionService);
     private boolean closed;
 
     /**
@@ -126,6 +130,12 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
         assertContextOpen();
         if (type.isAssignableFrom(getClass())) {
             return type.cast(this);
+        }
+        if (type.isAssignableFrom(environment.getClass())) {
+            return type.cast(environment);
+        }
+        if (type.isAssignableFrom(conversionService.getClass())) {
+            return type.cast(conversionService);
         }
         BeanDefinition matchedDefinition = resolveBeanDefinitionByType(type);
         Object matchedBean = getBean(matchedDefinition.getBeanName());
@@ -491,7 +501,7 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
             return;
         }
 
-        Object resolvedValue = propertyResolver.resolve(value.value(), field.getType());
+        Object resolvedValue = environment.resolveRequiredPlaceholder(value.value(), field.getType());
         setField(bean, field, resolvedValue);
     }
 
@@ -527,6 +537,15 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      * @return 解析出来的依赖 Bean
      */
     private Object resolveDependency(Class<?> dependencyType, Qualifier qualifier) {
+        if (dependencyType.isAssignableFrom(getClass())) {
+            return this;
+        }
+        if (dependencyType.isAssignableFrom(environment.getClass())) {
+            return environment;
+        }
+        if (dependencyType.isAssignableFrom(conversionService.getClass())) {
+            return conversionService;
+        }
         if (qualifier != null) {
             return getBean(qualifier.value(), dependencyType);
         }

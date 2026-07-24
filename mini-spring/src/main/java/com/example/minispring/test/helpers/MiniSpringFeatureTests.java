@@ -2,11 +2,15 @@ package com.example.minispring.test.helpers;
 
 import com.example.minispring.aop.LogAnnotationBeanPostProcessor;
 import com.example.minispring.context.ApplicationContext;
+import com.example.minispring.context.env.ConversionService;
+import com.example.minispring.context.env.Environment;
 import com.example.minispring.test.event.UserCreatedLogListener;
 import com.example.minispring.test.external.ExternalMessageClient;
 import com.example.minispring.test.processor.LifecycleTraceBeanPostProcessor;
 import com.example.minispring.test.repository.UserRepository;
 import com.example.minispring.test.service.AppInfoService;
+import com.example.minispring.test.service.AppMode;
+import com.example.minispring.test.service.EnvironmentDemoService;
 import com.example.minispring.test.service.GreetingService;
 import com.example.minispring.test.service.QualifiedUserService;
 import com.example.minispring.test.service.RequestIdGenerator;
@@ -50,6 +54,9 @@ public final class MiniSpringFeatureTests {
         UserCreatedLogListener userCreatedLogListener = context.getBean(UserCreatedLogListener.class);
         ExternalMessageClient externalMessageClient = context.getBean(ExternalMessageClient.class);
         ExternalMessageClient namedExternalMessageClient = context.getBean("externalMessageClient", ExternalMessageClient.class);
+        EnvironmentDemoService environmentDemoService = context.getBean(EnvironmentDemoService.class);
+        Environment environment = context.getBean(Environment.class);
+        ConversionService conversionService = context.getBean(ConversionService.class);
         LifecycleTraceBeanPostProcessor processor = context.getBean(LifecycleTraceBeanPostProcessor.class);
         LogAnnotationBeanPostProcessor logProcessor = context.getBean(LogAnnotationBeanPostProcessor.class);
 
@@ -58,6 +65,7 @@ public final class MiniSpringFeatureTests {
         assertConstructorInjection(userService, userRepository);
         assertAutowired(userService, appInfoService);
         assertValue(appInfoService);
+        assertEnvironmentAndConversionService(environmentDemoService, environment, conversionService);
         assertGetBean(userRepository, namedRepository);
         assertQualifier(qualifiedUserService);
         assertConfigurationAndBean(externalMessageClient, namedExternalMessageClient);
@@ -141,6 +149,35 @@ public final class MiniSpringFeatureTests {
         assertEquals("mini-spring", appInfoService.getAppName(), "@Value should inject app.name");
         assertEquals("1.0.0", appInfoService.getAppVersion(), "@Value should inject app.version");
         System.out.println("[test] @Value injected configuration values");
+    }
+
+    /**
+     * 验证 Environment 和 ConversionService。
+     *
+     * @param environmentDemoService 演示配置注入的 Bean
+     * @param environment 容器中的 Environment
+     * @param conversionService 容器中的 ConversionService
+     */
+    private static void assertEnvironmentAndConversionService(EnvironmentDemoService environmentDemoService,
+                                                             Environment environment,
+                                                             ConversionService conversionService) {
+        assertTrue(environmentDemoService.getServerPort() == 8080, "Environment should inject int value");
+        assertTrue(environmentDemoService.isFeatureEnabled(), "Environment should inject boolean value");
+        assertTrue(environmentDemoService.getTimeoutMillis() == 3000L, "Environment should inject long value");
+        assertTrue(Math.abs(environmentDemoService.getSampleRate() - 0.75D) < 0.000001D,
+                "Environment should inject double value");
+        assertTrue(environmentDemoService.getAppMode() == AppMode.DEV, "Environment should inject enum value");
+        assertEquals("hello-default", environmentDemoService.getDefaultMessage(),
+                "Environment should support placeholder default value");
+
+        assertSame(environment, environmentDemoService.getEnvironment(), "Environment should be injectable");
+        assertSame(conversionService, environmentDemoService.getConversionService(),
+                "ConversionService should be injectable");
+        assertTrue(environment.getProperty("server.port", Integer.class) == 8080,
+                "Environment should convert property by target type");
+        assertTrue(conversionService.convert("true", Boolean.class),
+                "ConversionService should convert String to Boolean");
+        System.out.println("[test] Environment + ConversionService passed");
     }
 
     /**

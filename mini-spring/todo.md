@@ -218,19 +218,30 @@ public class AppConfig {
 
 ### 13. Environment
 
+状态：已实现。
+
 目标：
 
-- 抽象配置读取
-- 合并 properties、环境变量、系统属性
-- 替代当前简单 `PropertyResolver`
+- [x] 抽象配置读取
+- [x] 合并 properties、环境变量、系统属性
+- [x] 替代原来的简单 `PropertyResolver`
+- [x] 支持 `${key:defaultValue}` 默认值
 
 ### 14. 类型转换 ConversionService
 
+状态：已实现。
+
 目标：
 
-- 抽象字符串到目标类型的转换
-- 支持用户注册 Converter
-- 增强 `@Value`
+- [x] 抽象字符串到目标类型的转换
+- [x] 增强 `@Value`
+- [x] 支持 `String`
+- [x] 支持 `int / Integer`
+- [x] 支持 `long / Long`
+- [x] 支持 `boolean / Boolean`
+- [x] 支持 `double / Double`
+- [x] 支持 enum
+- [ ] 支持用户注册自定义 Converter
 
 ## 第六阶段：高级扩展
 
