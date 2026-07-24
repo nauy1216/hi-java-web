@@ -1,8 +1,10 @@
 package com.example.minispring.context;
 
 import com.example.minispring.annotation.Autowired;
+import com.example.minispring.annotation.Bean;
 import com.example.minispring.annotation.Component;
 import com.example.minispring.annotation.ComponentScan;
+import com.example.minispring.annotation.Configuration;
 import com.example.minispring.annotation.PostConstruct;
 import com.example.minispring.annotation.Primary;
 import com.example.minispring.annotation.Qualifier;
@@ -209,14 +211,48 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
         List<Class<?>> classes = ClassScanner.scan(basePackage);
         for (Class<?> candidate : classes) {
             Component component = candidate.getAnnotation(Component.class);
-            if (component == null) {
+            Configuration configuration = candidate.getAnnotation(Configuration.class);
+            if (component == null && configuration == null) {
                 continue;
             }
 
-            String beanName = resolveBeanName(candidate, component);
+            String beanName = resolveBeanName(candidate, component, configuration);
             String scope = resolveScope(candidate);
             boolean primary = candidate.isAnnotationPresent(Primary.class);
             beanDefinitions.put(beanName, new BeanDefinition(beanName, candidate, scope, primary));
+            registerBeanMethods(beanName, candidate);
+        }
+    }
+
+    /**
+     * 注册 {@code @Configuration} 配置类中的 {@code @Bean} 方法。
+     *
+     * <p>每个 {@code @Bean} 方法都会变成一个 BeanDefinition。后续真正创建 Bean 时，
+     * 容器会先拿到配置类 Bean，再反射调用这个方法。</p>
+     *
+     * @param factoryBeanName 配置类 Bean 名称
+     * @param configurationClass 配置类类型
+     */
+    private void registerBeanMethods(String factoryBeanName, Class<?> configurationClass) {
+        if (!configurationClass.isAnnotationPresent(Configuration.class)) {
+            return;
+        }
+
+        for (Method method : configurationClass.getDeclaredMethods()) {
+            Bean bean = method.getAnnotation(Bean.class);
+            if (bean == null) {
+                continue;
+            }
+            if (Void.TYPE.equals(method.getReturnType())) {
+                throw new BeansException("@Bean method must have return value: " + method);
+            }
+
+            String beanName = resolveBeanMethodName(method, bean);
+            String scope = resolveScope(method);
+            boolean primary = method.isAnnotationPresent(Primary.class);
+            BeanDefinition beanDefinition = new BeanDefinition(beanName, method.getReturnType(),
+                    scope, primary, factoryBeanName, method);
+            beanDefinitions.put(beanName, beanDefinition);
         }
     }
 
@@ -325,6 +361,10 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      * @return Bean 实例
      */
     private Object createBean(BeanDefinition beanDefinition) {
+        if (beanDefinition.isFactoryMethodBean()) {
+            return createBeanFromFactoryMethod(beanDefinition);
+        }
+
         try {
             Constructor<?> constructor = resolveConstructor(beanDefinition.getBeanClass());
             Object[] args = resolveConstructorArguments(constructor);
@@ -332,6 +372,31 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
             return constructor.newInstance(args);
         } catch (Exception ex) {
             throw new BeansException("Failed to create bean " + beanDefinition.getBeanName(), ex);
+        }
+    }
+
+    /**
+     * 通过 {@code @Bean} 工厂方法创建 Bean。
+     *
+     * <p>这里会先从容器拿到配置类 Bean，再解析 @Bean 方法参数，最后反射调用配置方法。
+     * 方法参数同样支持按类型注入和 {@code @Qualifier} 指定 Bean 名称。</p>
+     *
+     * @param beanDefinition Bean 定义
+     * @return Bean 实例
+     */
+    private Object createBeanFromFactoryMethod(BeanDefinition beanDefinition) {
+        try {
+            Object factoryBean = getBean(beanDefinition.getFactoryBeanName());
+            Method factoryMethod = beanDefinition.getFactoryMethod();
+            Object[] args = resolveMethodArguments(factoryMethod);
+            factoryMethod.setAccessible(true);
+            Object bean = factoryMethod.invoke(factoryBean, args);
+            if (bean == null) {
+                throw new BeansException("@Bean method returned null: " + factoryMethod);
+            }
+            return bean;
+        } catch (Exception ex) {
+            throw new BeansException("Failed to create @Bean " + beanDefinition.getBeanName(), ex);
         }
     }
 
@@ -369,6 +434,31 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     private Object[] resolveConstructorArguments(Constructor<?> constructor) {
         Class<?>[] parameterTypes = constructor.getParameterTypes();
         Annotation[][] parameterAnnotations = constructor.getParameterAnnotations();
+        return resolveExecutableArguments(parameterTypes, parameterAnnotations);
+    }
+
+    /**
+     * 解析普通方法参数。
+     *
+     * <p>主要用于 {@code @Bean} 方法参数注入。</p>
+     *
+     * @param method 方法
+     * @return 方法参数值
+     */
+    private Object[] resolveMethodArguments(Method method) {
+        Class<?>[] parameterTypes = method.getParameterTypes();
+        Annotation[][] parameterAnnotations = method.getParameterAnnotations();
+        return resolveExecutableArguments(parameterTypes, parameterAnnotations);
+    }
+
+    /**
+     * 解析构造器或方法参数。
+     *
+     * @param parameterTypes 参数类型数组
+     * @param parameterAnnotations 参数注解数组
+     * @return 参数值数组
+     */
+    private Object[] resolveExecutableArguments(Class<?>[] parameterTypes, Annotation[][] parameterAnnotations) {
         Object[] args = new Object[parameterTypes.length];
         for (int i = 0; i < parameterTypes.length; i++) {
             Qualifier qualifier = findQualifier(parameterAnnotations[i]);
@@ -703,12 +793,29 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      * @param component Component 注解
      * @return Bean 名称
      */
-    private String resolveBeanName(Class<?> beanClass, Component component) {
-        if (!component.value().isBlank()) {
+    private String resolveBeanName(Class<?> beanClass, Component component, Configuration configuration) {
+        if (component != null && !component.value().isBlank()) {
             return component.value();
+        }
+        if (configuration != null && !configuration.value().isBlank()) {
+            return configuration.value();
         }
         String simpleName = beanClass.getSimpleName();
         return Character.toLowerCase(simpleName.charAt(0)) + simpleName.substring(1);
+    }
+
+    /**
+     * 解析 {@code @Bean} 方法的 Bean 名称。
+     *
+     * @param method @Bean 方法
+     * @param bean @Bean 注解
+     * @return Bean 名称
+     */
+    private String resolveBeanMethodName(Method method, Bean bean) {
+        if (!bean.value().isBlank()) {
+            return bean.value();
+        }
+        return method.getName();
     }
 
     /**
@@ -719,12 +826,34 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      */
     private String resolveScope(Class<?> beanClass) {
         Scope scope = beanClass.getAnnotation(Scope.class);
+        return resolveScope(scope, beanClass.getName());
+    }
+
+    /**
+     * 解析 {@code @Bean} 方法的 Bean scope。
+     *
+     * @param method @Bean 方法
+     * @return scope 名称
+     */
+    private String resolveScope(Method method) {
+        Scope scope = method.getAnnotation(Scope.class);
+        return resolveScope(scope, method.toString());
+    }
+
+    /**
+     * 解析 scope 注解。
+     *
+     * @param scope Scope 注解，可能为空
+     * @param source 注解所在位置，用于异常提示
+     * @return scope 名称
+     */
+    private String resolveScope(Scope scope, String source) {
         if (scope == null) {
             return BeanScope.SINGLETON;
         }
         String value = scope.value();
         if (!BeanScope.SINGLETON.equals(value) && !BeanScope.PROTOTYPE.equals(value)) {
-            throw new BeansException("Unsupported scope '" + value + "' on " + beanClass.getName());
+            throw new BeansException("Unsupported scope '" + value + "' on " + source);
         }
         return value;
     }

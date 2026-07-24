@@ -195,10 +195,14 @@ context.publishEvent(new UserCreatedEvent(userId));
 
 ### 12. @Configuration 和 @Bean
 
+状态：已实现。
+
 目标：
 
-- 支持配置类声明 Bean
-- 不只依赖 `@Component` 扫描
+- [x] 支持配置类声明 Bean
+- [x] 不只依赖 `@Component` 扫描
+- [x] 支持 @Bean 方法参数从容器注入
+- [x] 支持 @Bean 默认使用方法名作为 Bean 名称
 
 示例：
 

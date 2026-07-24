@@ -3,6 +3,7 @@ package com.example.minispring.test.helpers;
 import com.example.minispring.aop.LogAnnotationBeanPostProcessor;
 import com.example.minispring.context.ApplicationContext;
 import com.example.minispring.test.event.UserCreatedLogListener;
+import com.example.minispring.test.external.ExternalMessageClient;
 import com.example.minispring.test.processor.LifecycleTraceBeanPostProcessor;
 import com.example.minispring.test.repository.UserRepository;
 import com.example.minispring.test.service.AppInfoService;
@@ -47,6 +48,8 @@ public final class MiniSpringFeatureTests {
         GreetingService greetingService = context.getBean(GreetingService.class);
         UserRegistrationService userRegistrationService = context.getBean(UserRegistrationService.class);
         UserCreatedLogListener userCreatedLogListener = context.getBean(UserCreatedLogListener.class);
+        ExternalMessageClient externalMessageClient = context.getBean(ExternalMessageClient.class);
+        ExternalMessageClient namedExternalMessageClient = context.getBean("externalMessageClient", ExternalMessageClient.class);
         LifecycleTraceBeanPostProcessor processor = context.getBean(LifecycleTraceBeanPostProcessor.class);
         LogAnnotationBeanPostProcessor logProcessor = context.getBean(LogAnnotationBeanPostProcessor.class);
 
@@ -57,6 +60,7 @@ public final class MiniSpringFeatureTests {
         assertValue(appInfoService);
         assertGetBean(userRepository, namedRepository);
         assertQualifier(qualifiedUserService);
+        assertConfigurationAndBean(externalMessageClient, namedExternalMessageClient);
         assertAop(greetingService, logProcessor);
         assertEvent(context, userRegistrationService, userCreatedLogListener);
         assertScope(context, userService);
@@ -162,6 +166,25 @@ public final class MiniSpringFeatureTests {
         String message = qualifiedUserService.hello(1001L);
         assertEquals("Qualified hello mysql-user-1001", message, "@Qualifier should inject mysqlUserRepository");
         System.out.println("[test] @Qualifier selected named dependency");
+    }
+
+    /**
+     * 验证 {@code @Configuration + @Bean}。
+     *
+     * <p>ExternalMessageClient 没有 {@code @Component}，只能通过配置类的 {@code @Bean}
+     * 方法进入容器。这里同时验证按类型和按名称获取到的是同一个 singleton。</p>
+     *
+     * @param externalMessageClient 按类型获取的外部客户端
+     * @param namedExternalMessageClient 按名称获取的外部客户端
+     */
+    private static void assertConfigurationAndBean(ExternalMessageClient externalMessageClient,
+                                                   ExternalMessageClient namedExternalMessageClient) {
+        assertSame(externalMessageClient, namedExternalMessageClient,
+                "@Bean singleton should support getBean(Class) and getBean(String, Class)");
+        String message = externalMessageClient.buildMessage(1001L);
+        assertEquals("message to user-1001", message,
+                "@Bean method should create bean with injected method arguments");
+        System.out.println("[test] @Configuration + @Bean registered manual bean");
     }
 
     /**

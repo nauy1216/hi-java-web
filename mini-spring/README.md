@@ -11,6 +11,8 @@
 | `BeanDefinition` | 保存 Bean 名称、Class、scope 和 primary 标记 |
 | `@ComponentScan` | 指定扫描包 |
 | `@Component` | 标记 Bean 类 |
+| `@Configuration` | 标记 Java 配置类 |
+| `@Bean` | 通过配置方法手动声明 Bean |
 | 单例 Bean | 容器启动时创建所有 Bean |
 | `@Scope` | 支持 `singleton` 和 `prototype` |
 | 构造器注入 | 单构造器参数按类型注入 |
@@ -47,6 +49,10 @@
 [test] BeanPostProcessor after: mysqlUserRepository
 [test] BeanPostProcessor before: userRepository
 [test] BeanPostProcessor after: userRepository
+[test] BeanPostProcessor before: manualBeanConfig
+[test] BeanPostProcessor after: manualBeanConfig
+[test] BeanPostProcessor before: externalMessageClient
+[test] BeanPostProcessor after: externalMessageClient
 [test] BeanPostProcessor before: resourceHolder
 [test] BeanPostProcessor after: resourceHolder
 [test] BeanPostProcessor before: userService
@@ -71,6 +77,7 @@
 [test] @Primary selected default dependency
 [test] getBean(String), getBean(String, Class), getBean(Class) passed
 [test] @Qualifier selected named dependency
+[test] @Configuration + @Bean registered manual bean
 [aop] before defaultGreetingService.greet(args=[mini-spring])
 [aop] after defaultGreetingService.greet, result=Hello mini-spring, cost=...ms
 [test] AOP JDK proxy and @Log passed
@@ -146,6 +153,26 @@ public class QualifiedUserService {
 
     public QualifiedUserService(@Qualifier("mysqlUserRepository") UserRepository userRepository) {
         this.userRepository = userRepository;
+    }
+}
+```
+
+手动声明 Bean：
+
+```java
+public class ExternalMessageClient {
+    private final UserRepository userRepository;
+
+    public ExternalMessageClient(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+}
+
+@Configuration
+public class ManualBeanConfig {
+    @Bean
+    public ExternalMessageClient externalMessageClient(UserRepository userRepository) {
+        return new ExternalMessageClient(userRepository);
     }
 }
 ```
@@ -234,6 +261,8 @@ mini-spring/src/main/java/com/example/minispring/test
 | 文件 | 覆盖功能 |
 | --- | --- |
 | `config/AppConfig.java` | `@ComponentScan` |
+| `config/ManualBeanConfig.java` | `@Configuration`、`@Bean`、@Bean 方法参数注入 |
+| `external/ExternalMessageClient.java` | 没有 `@Component` 的普通类，通过 `@Bean` 进入容器 |
 | `repository/MemoryUserRepository.java` | `@Component("userRepository")` 自定义 Bean 名称、`@Primary` |
 | `repository/MysqlUserRepository.java` | 第二个 `UserRepository` 实现，用于测试同类型多 Bean |
 | `event/UserCreatedEvent.java` | 自定义 `ApplicationEvent` |
@@ -250,6 +279,8 @@ mini-spring/src/main/java/com/example/minispring/test
 | `aop/LogAnnotationBeanPostProcessor.java` | 基于 BeanPostProcessor 创建 JDK 动态代理 |
 | `context/event/ApplicationEvent.java` | 事件基类 |
 | `context/event/ApplicationListener.java` | 事件监听器接口 |
+| `annotation/Configuration.java` | Java 配置类注解 |
+| `annotation/Bean.java` | 配置方法 Bean 注解 |
 | `helpers/MiniSpringFeatureTests.java` | 覆盖所有已实现功能的测试逻辑 |
 | `helpers/TestAssertions.java` | 简单断言方法 |
 | `Main.java` | 启动容器并调用 helpers |
@@ -258,6 +289,8 @@ mini-spring/src/main/java/com/example/minispring/test
 
 - 构造器选择规则很简单：唯一构造器优先，否则使用无参构造器
 - `@Autowired` 只支持字段注入，不支持方法注入
+- `@Configuration` 配置类暂时不会像真实 Spring 一样被 CGLIB 代理
+- `@Bean` 方法可以声明参数注入，但不要在方法里依赖尚未初始化完成的字段状态
 - `close()` 只销毁 singleton Bean，不统一销毁 prototype Bean
 - AOP 只支持 JDK 动态代理，所以目标 Bean 必须实现接口
 - AOP 目前只增强“从容器获取到的代理对象”的方法调用，不处理目标类内部自调用
