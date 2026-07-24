@@ -1,0 +1,51 @@
+plugins {
+    // war 插件用于生成标准 Web 应用包，可以部署到 Tomcat 9。
+    id 'war'
+}
+
+repositories {
+    // 测试框架和 Servlet API 从 Maven Central 获取。
+    mavenCentral()
+}
+
+dependencies {
+    // 示例项目使用 mini-spring 提供 IoC、依赖注入、生命周期等能力。
+    implementation project(':mini-spring')
+
+    // 示例项目使用 mini-spring-mvc 提供 DispatcherServlet、Controller 映射和参数绑定。
+    implementation project(':mini-spring-mvc')
+
+    // Tomcat 9 运行时会提供 javax.servlet.*，所以打 war 时不需要把 Servlet API 放进去。
+    providedCompile 'javax.servlet:javax.servlet-api:4.0.1'
+
+    // 测试中会直接引用 Servlet API 类型。
+    testImplementation 'javax.servlet:javax.servlet-api:4.0.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+java {
+    // 和当前仓库其他 Java 项目保持一致。
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // 示例代码包含大量中文教学注释，统一使用 UTF-8 编译。
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    // 启用 JUnit 5。
+    useJUnitPlatform()
+
+    // 在命令行输出测试结果，方便学习时确认接口示例是否跑通。
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+    }
+}
+
+war {
+    // 部署到 Tomcat 后默认访问路径通常是 /mini-spring-mvc-example。
+    archiveFileName = 'mini-spring-mvc-example.war'
+}

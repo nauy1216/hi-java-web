@@ -12,3 +12,6 @@ include 'tomcat-example'
 
 // 注册 mini-spring-mvc 子项目：基于 mini-spring 实现简化版 Spring MVC。
 include 'mini-spring-mvc'
+
+// 注册 mini-spring-mvc-example 子项目：使用 mini-spring 与 mini-spring-mvc 开发 RESTful API 示例。
+include 'mini-spring-mvc-example'
