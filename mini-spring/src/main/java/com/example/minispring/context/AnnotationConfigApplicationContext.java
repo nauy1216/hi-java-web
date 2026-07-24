@@ -7,12 +7,14 @@ import com.example.minispring.annotation.PostConstruct;
 import com.example.minispring.annotation.Value;
 import com.example.minispring.beans.BeanDefinition;
 import com.example.minispring.beans.BeansException;
+import com.example.minispring.beans.factory.config.BeanPostProcessor;
 import com.example.minispring.util.ClassScanner;
 import com.example.minispring.util.PropertyResolver;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -25,14 +27,18 @@ import java.util.Map;
  *   <li>读取配置类上的 {@code @ComponentScan}</li>
  *   <li>扫描包下的 {@code @Component}</li>
  *   <li>创建 BeanDefinition</li>
+ *   <li>优先实例化 BeanPostProcessor</li>
  *   <li>实例化单例 Bean</li>
  *   <li>执行 {@code @Value} 和 {@code @Autowired} 注入</li>
+ *   <li>执行 BeanPostProcessor before</li>
  *   <li>执行 {@code @PostConstruct}</li>
+ *   <li>执行 BeanPostProcessor after</li>
  * </ol>
  */
 public final class AnnotationConfigApplicationContext implements ApplicationContext {
     private final Map<String, BeanDefinition> beanDefinitions = new LinkedHashMap<>();
     private final Map<String, Object> singletonObjects = new LinkedHashMap<>();
+    private final List<BeanPostProcessor> beanPostProcessors = new ArrayList<>();
     private final PropertyResolver propertyResolver = new PropertyResolver("application.properties");
 
     /**
@@ -43,6 +49,7 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     public AnnotationConfigApplicationContext(Class<?> configClass) {
         String basePackage = resolveBasePackage(configClass);
         scanBeanDefinitions(basePackage);
+        instantiateBeanPostProcessors();
         instantiateSingletons();
         populateBeans();
         initializeBeans();
@@ -143,10 +150,29 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     }
 
     /**
+     * 实例化所有 BeanPostProcessor。
+     *
+     * <p>处理器必须先创建出来，后续普通 Bean 初始化时才能回调它们。</p>
+     */
+    private void instantiateBeanPostProcessors() {
+        for (BeanDefinition beanDefinition : beanDefinitions.values()) {
+            if (!BeanPostProcessor.class.isAssignableFrom(beanDefinition.getBeanClass())) {
+                continue;
+            }
+            Object bean = createBean(beanDefinition);
+            singletonObjects.put(beanDefinition.getBeanName(), bean);
+            beanPostProcessors.add((BeanPostProcessor) bean);
+        }
+    }
+
+    /**
      * 实例化所有单例 Bean。
      */
     private void instantiateSingletons() {
         for (BeanDefinition beanDefinition : beanDefinitions.values()) {
+            if (singletonObjects.containsKey(beanDefinition.getBeanName())) {
+                continue;
+            }
             Object bean = createBean(beanDefinition);
             singletonObjects.put(beanDefinition.getBeanName(), bean);
         }
@@ -165,8 +191,15 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      * 执行所有 Bean 的初始化方法。
      */
     private void initializeBeans() {
-        for (Object bean : singletonObjects.values()) {
+        for (String beanName : List.copyOf(singletonObjects.keySet())) {
+            Object bean = singletonObjects.get(beanName);
+            if (bean instanceof BeanPostProcessor) {
+                continue;
+            }
+            bean = applyBeanPostProcessorsBeforeInitialization(bean, beanName);
             invokePostConstruct(bean);
+            bean = applyBeanPostProcessorsAfterInitialization(bean, beanName);
+            singletonObjects.put(beanName, bean);
         }
     }
 
@@ -265,6 +298,36 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
                 throw new BeansException("Failed to invoke @PostConstruct method " + method.getName(), ex);
             }
         }
+    }
+
+    /**
+     * 执行所有 BeanPostProcessor 的初始化前回调。
+     *
+     * @param bean Bean 实例
+     * @param beanName Bean 名称
+     * @return 处理后的 Bean
+     */
+    private Object applyBeanPostProcessorsBeforeInitialization(Object bean, String beanName) {
+        Object current = bean;
+        for (BeanPostProcessor processor : beanPostProcessors) {
+            current = processor.postProcessBeforeInitialization(current, beanName);
+        }
+        return current;
+    }
+
+    /**
+     * 执行所有 BeanPostProcessor 的初始化后回调。
+     *
+     * @param bean Bean 实例
+     * @param beanName Bean 名称
+     * @return 处理后的 Bean
+     */
+    private Object applyBeanPostProcessorsAfterInitialization(Object bean, String beanName) {
+        Object current = bean;
+        for (BeanPostProcessor processor : beanPostProcessors) {
+            current = processor.postProcessAfterInitialization(current, beanName);
+        }
+        return current;
     }
 
     /**

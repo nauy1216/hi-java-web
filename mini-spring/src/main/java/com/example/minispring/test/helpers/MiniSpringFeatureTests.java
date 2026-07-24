@@ -1,6 +1,7 @@
 package com.example.minispring.test.helpers;
 
 import com.example.minispring.context.ApplicationContext;
+import com.example.minispring.test.processor.LifecycleTraceBeanPostProcessor;
 import com.example.minispring.test.repository.UserRepository;
 import com.example.minispring.test.service.AppInfoService;
 import com.example.minispring.test.service.UserService;
@@ -31,12 +32,27 @@ public final class MiniSpringFeatureTests {
         AppInfoService appInfoService = context.getBean("appInfoService", AppInfoService.class);
         UserRepository userRepository = context.getBean(UserRepository.class);
         UserRepository namedRepository = context.getBean("userRepository", UserRepository.class);
+        LifecycleTraceBeanPostProcessor processor = context.getBean(LifecycleTraceBeanPostProcessor.class);
 
+        assertBeanPostProcessor(processor);
         assertPostConstruct(userService, appInfoService);
         assertAutowired(userService, appInfoService, userRepository);
         assertValue(appInfoService);
         assertGetBean(userRepository, namedRepository);
         assertBusinessMethod(userService);
+    }
+
+    /**
+     * 验证 BeanPostProcessor before/after 回调已执行。
+     *
+     * @param processor 测试用 BeanPostProcessor
+     */
+    private static void assertBeanPostProcessor(LifecycleTraceBeanPostProcessor processor) {
+        assertTrue(processor.hasBefore("userService"), "BeanPostProcessor before should process userService");
+        assertTrue(processor.hasAfter("userService"), "BeanPostProcessor after should process userService");
+        assertTrue(processor.hasBefore("appInfoService"), "BeanPostProcessor before should process appInfoService");
+        assertTrue(processor.hasAfter("appInfoService"), "BeanPostProcessor after should process appInfoService");
+        System.out.println("[test] BeanPostProcessor before/after executed");
     }
 
     /**

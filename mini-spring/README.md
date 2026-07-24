@@ -15,6 +15,7 @@
 | `@Autowired` | 字段依赖注入 |
 | `@Value` | 从 `application.properties` 注入配置 |
 | `@PostConstruct` | 属性注入完成后执行初始化方法 |
+| `BeanPostProcessor` | Bean 初始化前后扩展点 |
 | `getBean(String)` | 按名称获取 Bean |
 | `getBean(String, Class<T>)` | 按名称和类型获取 Bean |
 | `getBean(Class<T>)` | 按类型获取 Bean |
@@ -30,8 +31,15 @@
 预期输出：
 
 ```text
+[test] BeanPostProcessor before: userRepository
+[test] BeanPostProcessor after: userRepository
+[test] BeanPostProcessor before: userService
 [test] UserService @PostConstruct
+[test] BeanPostProcessor after: userService
+[test] BeanPostProcessor before: appInfoService
 [test] AppInfoService @PostConstruct, appName=mini-spring, appVersion=1.0.0
+[test] BeanPostProcessor after: appInfoService
+[test] BeanPostProcessor before/after executed
 [test] @PostConstruct executed
 [test] @Autowired injected dependencies
 [test] @Value injected configuration values
@@ -100,6 +108,7 @@ mini-spring/src/main/java/com/example/minispring/test
 | `repository/MemoryUserRepository.java` | `@Component("userRepository")` 自定义 Bean 名称 |
 | `service/AppInfoService.java` | `@Component`、`@Value`、`@PostConstruct` |
 | `service/UserService.java` | `@Component`、`@Autowired`、`@PostConstruct` |
+| `processor/LifecycleTraceBeanPostProcessor.java` | `BeanPostProcessor` |
 | `helpers/MiniSpringFeatureTests.java` | 覆盖所有已实现功能的测试逻辑 |
 | `helpers/TestAssertions.java` | 简单断言方法 |
 | `Main.java` | 启动容器并调用 helpers |
@@ -111,6 +120,5 @@ mini-spring/src/main/java/com/example/minispring/test
 - 只扫描文件系统 class，不扫描 jar
 - 不支持循环依赖
 - 不支持 AOP
-- 不支持 BeanPostProcessor
 - 不支持构造器注入
 - 不支持复杂类型转换
