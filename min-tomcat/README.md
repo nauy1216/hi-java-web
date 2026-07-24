@@ -19,11 +19,13 @@ runtimeOnly 'mysql:mysql-connector-java:5.1.49'
 - `HttpProcessor`: 解析请求、查找 Servlet、写回响应。
 - `StandardEngine / StandardHost / StandardContext / StandardWrapper`: 简化版容器层。
 - `HttpServlet`: 支持 `GET` 和 `POST` 的基础 Servlet。
+- `Filter / FilterChain / ApplicationFilterChain`: 简化版过滤器链。
 - `Database / DatabaseConfig`: 原生 JDBC 数据库连接工具。
 - `StudentServlet`: 学生表单表查询接口。
 - `TeacherServlet`: 老师表单表查询接口。
 - `RedisClient / RedisConfig`: 基于 JDK Socket 和 Redis RESP 协议的原生 Redis 客户端。
 - `RedisGetServlet / RedisSetServlet`: Redis 字符串读写接口。
+- `LoggingFilter / HeaderFilter`: 示例 Filter，用于打印请求日志和添加响应 Header。
 
 ## 数据库配置
 
@@ -106,6 +108,19 @@ gradle :min-tomcat:run --args="--port 9090"
 curl 'http://localhost:8080/'
 curl 'http://localhost:8080/echo?name=codex'
 curl -X POST http://localhost:8080/echo -d "name=codex&lang=java"
+```
+
+所有请求都会经过两个示例 Filter：
+
+| Filter | 作用 |
+| --- | --- |
+| `LoggingFilter` | 在控制台打印请求进入和离开时的日志，以及耗时 |
+| `HeaderFilter` | 给响应添加 `X-Mini-Tomcat: filter-enabled` |
+
+可以用下面命令观察响应 Header：
+
+```bash
+curl -i 'http://localhost:8080/echo?name=codex'
 ```
 
 ## JDBC 查询接口

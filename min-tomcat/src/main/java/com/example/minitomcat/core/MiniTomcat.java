@@ -3,6 +3,7 @@ package com.example.minitomcat.core;
 import com.example.minitomcat.container.StandardContext;
 import com.example.minitomcat.container.StandardEngine;
 import com.example.minitomcat.container.StandardHost;
+import com.example.minitomcat.filter.Filter;
 import com.example.minitomcat.http.HttpConnector;
 import com.example.minitomcat.servlet.Servlet;
 
@@ -50,6 +51,15 @@ public final class MiniTomcat {
      */
     public void addServlet(String mapping, String name, Servlet servlet) {
         context.addServlet(mapping, name, servlet);
+    }
+
+    /**
+     * 注册一个全局 Filter。
+     *
+     * @param filter 过滤器实例
+     */
+    public void addFilter(Filter filter) {
+        context.addFilter(filter);
     }
 
     /**

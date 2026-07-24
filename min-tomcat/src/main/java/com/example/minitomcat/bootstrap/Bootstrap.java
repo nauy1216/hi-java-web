@@ -7,6 +7,8 @@ import com.example.minitomcat.webapp.RedisGetServlet;
 import com.example.minitomcat.webapp.RedisSetServlet;
 import com.example.minitomcat.webapp.StudentServlet;
 import com.example.minitomcat.webapp.TeacherServlet;
+import com.example.minitomcat.webapp.filter.HeaderFilter;
+import com.example.minitomcat.webapp.filter.LoggingFilter;
 
 /**
  * 程序启动入口。
@@ -34,6 +36,10 @@ public final class Bootstrap {
         // 创建一个完整的迷你 Tomcat 实例。构造器内部会组装 Server、Service、
         // Connector、Engine、Host、Context 这些核心部件。
         MiniTomcat tomcat = new MiniTomcat(port);
+
+        // 注册全局 Filter。Filter 的执行顺序就是注册顺序。
+        tomcat.addFilter(new LoggingFilter());
+        tomcat.addFilter(new HeaderFilter());
 
         // 注册两个示例 Servlet。这里的 mapping 类似 web.xml 里的 url-pattern。
         tomcat.addServlet("/", "helloServlet", new HelloServlet());

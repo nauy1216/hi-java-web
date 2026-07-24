@@ -1,9 +1,13 @@
 package com.example.minitomcat.container;
 
 import com.example.minitomcat.core.LifecycleBase;
+import com.example.minitomcat.filter.ApplicationFilterChain;
+import com.example.minitomcat.filter.Filter;
 import com.example.minitomcat.http.HttpRequest;
 import com.example.minitomcat.http.HttpResponse;
 import com.example.minitomcat.servlet.Servlet;
+
+import java.util.List;
 
 /**
  * 简化版 Wrapper。
@@ -15,6 +19,7 @@ public final class StandardWrapper extends LifecycleBase implements Container {
     private final String name;
     private final String mapping;
     private final Servlet servlet;
+    private final List<Filter> filters;
 
     /**
      * 创建一个 Servlet 包装器。
@@ -22,11 +27,13 @@ public final class StandardWrapper extends LifecycleBase implements Container {
      * @param name Servlet 名称
      * @param mapping URL 映射路径
      * @param servlet 被包装的 Servlet 实例
+     * @param filters 当前 Web 应用注册的 Filter 列表
      */
-    public StandardWrapper(String name, String mapping, Servlet servlet) {
+    public StandardWrapper(String name, String mapping, Servlet servlet, List<Filter> filters) {
         this.name = name;
         this.mapping = mapping;
         this.servlet = servlet;
+        this.filters = filters;
     }
 
     /**
@@ -55,7 +62,8 @@ public final class StandardWrapper extends LifecycleBase implements Container {
      * @param response HTTP 响应对象
      */
     public void service(HttpRequest request, HttpResponse response) throws Exception {
-        servlet.service(request, response);
+        // 每次请求都创建新的 FilterChain，避免并发请求共享 position 状态。
+        new ApplicationFilterChain(filters, servlet).doFilter(request, response);
     }
 
     /**

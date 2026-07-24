@@ -1,9 +1,12 @@
 package com.example.minitomcat.container;
 
 import com.example.minitomcat.core.LifecycleBase;
+import com.example.minitomcat.filter.Filter;
 import com.example.minitomcat.servlet.Servlet;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -17,6 +20,9 @@ public final class StandardContext extends LifecycleBase implements Container {
 
     // key 是 URL mapping，例如 "/"、"/echo"；value 是包装后的 Servlet。
     private final Map<String, StandardWrapper> wrappers = new LinkedHashMap<>();
+
+    // 当前 Web 应用下的全局 Filter。注册顺序就是执行顺序。
+    private final List<Filter> filters = new ArrayList<>();
 
     /**
      * 创建一个 Web 应用上下文。
@@ -46,7 +52,16 @@ public final class StandardContext extends LifecycleBase implements Container {
      */
     public void addServlet(String mapping, String name, Servlet servlet) {
         String normalized = normalizePath(mapping);
-        wrappers.put(normalized, new StandardWrapper(name, normalized, servlet));
+        wrappers.put(normalized, new StandardWrapper(name, normalized, servlet, filters));
+    }
+
+    /**
+     * 注册一个全局 Filter。
+     *
+     * @param filter Filter 实例
+     */
+    public void addFilter(Filter filter) {
+        filters.add(filter);
     }
 
     /**
@@ -64,6 +79,11 @@ public final class StandardContext extends LifecycleBase implements Container {
      */
     @Override
     protected void startInternal() throws Exception {
+        // Context 启动时先初始化 Filter，再初始化 Servlet。
+        for (Filter filter : filters) {
+            filter.init();
+        }
+
         // Context 启动时初始化所有 Wrapper，Wrapper 再初始化 Servlet。
         for (StandardWrapper wrapper : wrappers.values()) {
             wrapper.start();
@@ -78,6 +98,11 @@ public final class StandardContext extends LifecycleBase implements Container {
         // Context 停止时销毁所有 Servlet。
         for (StandardWrapper wrapper : wrappers.values()) {
             wrapper.stop();
+        }
+
+        // Servlet 销毁后再销毁 Filter，顺序和启动方向相反。
+        for (Filter filter : filters) {
+            filter.destroy();
         }
     }
 

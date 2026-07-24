@@ -170,6 +170,8 @@ sequenceDiagram
     participant Host as StandardHost
     participant Context as StandardContext
     participant Wrapper as StandardWrapper
+    participant FilterChain as ApplicationFilterChain
+    participant Filter as Filter
     participant Servlet as HttpServlet
     participant Response as HttpResponse
 
@@ -209,7 +211,11 @@ sequenceDiagram
 
     alt wrapper exists
         Processor->>Wrapper: service(request, response)
-        Wrapper->>Servlet: service(request, response)
+        Wrapper->>FilterChain: new ApplicationFilterChain(filters, servlet)
+        Wrapper->>FilterChain: doFilter(request, response)
+        FilterChain->>Filter: doFilter(request, response, chain)
+        Filter->>FilterChain: chain.doFilter(request, response)
+        FilterChain->>Servlet: service(request, response)
         Servlet->>Servlet: doGet(...) or doPost(...)
         Servlet->>Response: setContentType(...)
         Servlet->>Response: write(...)
