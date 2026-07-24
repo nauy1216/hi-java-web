@@ -3,6 +3,8 @@ package com.example.minitomcat.bootstrap;
 import com.example.minitomcat.core.MiniTomcat;
 import com.example.minitomcat.webapp.EchoServlet;
 import com.example.minitomcat.webapp.HelloServlet;
+import com.example.minitomcat.webapp.RedisGetServlet;
+import com.example.minitomcat.webapp.RedisSetServlet;
 import com.example.minitomcat.webapp.StudentServlet;
 import com.example.minitomcat.webapp.TeacherServlet;
 
@@ -38,6 +40,8 @@ public final class Bootstrap {
         tomcat.addServlet("/echo", "echoServlet", new EchoServlet());
         tomcat.addServlet("/students", "studentServlet", new StudentServlet());
         tomcat.addServlet("/teachers", "teacherServlet", new TeacherServlet());
+        tomcat.addServlet("/redis/get", "redisGetServlet", new RedisGetServlet());
+        tomcat.addServlet("/redis/set", "redisSetServlet", new RedisSetServlet());
 
         // IDEA 或终端停止进程时，尽量优雅关闭 ServerSocket 和线程池。
         Runtime.getRuntime().addShutdownHook(new Thread(tomcat::stopQuietly, "min-tomcat-shutdown"));

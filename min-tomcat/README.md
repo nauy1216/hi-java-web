@@ -22,6 +22,8 @@ runtimeOnly 'mysql:mysql-connector-java:5.1.49'
 - `Database / DatabaseConfig`: 原生 JDBC 数据库连接工具。
 - `StudentServlet`: 学生表单表查询接口。
 - `TeacherServlet`: 老师表单表查询接口。
+- `RedisClient / RedisConfig`: 基于 JDK Socket 和 Redis RESP 协议的原生 Redis 客户端。
+- `RedisGetServlet / RedisSetServlet`: Redis 字符串读写接口。
 
 ## 数据库配置
 
@@ -45,6 +47,34 @@ export MIN_TOMCAT_DB_PASSWORD='123456'
 
 ```bash
 cd /Users/liuchengyuan2025/Documents/java/hi-java-web/docker/mysql56
+docker compose up -d
+docker compose ps
+```
+
+## Redis 配置
+
+默认连接 Docker 中的 Redis 7.2：
+
+| 配置 | 默认值 |
+| --- | --- |
+| Host | `127.0.0.1` |
+| Port | `6379` |
+| Password | 空 |
+| Timeout | `3000` 毫秒 |
+
+可以通过环境变量覆盖：
+
+```bash
+export MIN_TOMCAT_REDIS_HOST='127.0.0.1'
+export MIN_TOMCAT_REDIS_PORT='6379'
+export MIN_TOMCAT_REDIS_PASSWORD=''
+export MIN_TOMCAT_REDIS_TIMEOUT_MILLIS='3000'
+```
+
+启动 `min-tomcat` 前，先确认 Redis 已经启动：
+
+```bash
+cd /Users/liuchengyuan2025/Documents/java/hi-java-web/docker/redis72
 docker compose up -d
 docker compose ps
 ```
@@ -144,4 +174,50 @@ curl 'http://localhost:8080/teachers'
 curl 'http://localhost:8080/teachers?id=1'
 curl 'http://localhost:8080/teachers?teacher_no=T20260001'
 curl 'http://localhost:8080/teachers?subject=Java'
+```
+
+## Redis 读写接口
+
+这两个接口使用的是原生 Socket 方式连接 Redis，没有引入 Jedis 或 Lettuce。
+
+### 设置 Redis 字符串值
+
+```bash
+curl 'http://localhost:8080/redis/set?key=name&value=codex'
+```
+
+返回 JSON 示例：
+
+```json
+{
+  "key": "name",
+  "value": "codex",
+  "result": "OK"
+}
+```
+
+### 获取 Redis 字符串值
+
+```bash
+curl 'http://localhost:8080/redis/get?key=name'
+```
+
+返回 JSON 示例：
+
+```json
+{
+  "key": "name",
+  "exists": true,
+  "value": "codex"
+}
+```
+
+如果 key 不存在：
+
+```json
+{
+  "key": "missing",
+  "exists": false,
+  "value": null
+}
 ```
