@@ -9,3 +9,6 @@ include 'mini-spring'
 
 // 注册 tomcat-example 子项目：使用原生 Tomcat / Servlet 写法，为 mini-spring-mvc 做体验准备。
 include 'tomcat-example'
+
+// 注册 mini-spring-mvc 子项目：基于 mini-spring 实现简化版 Spring MVC。
+include 'mini-spring-mvc'

@@ -24,6 +24,7 @@ import com.example.minispring.context.env.StandardEnvironment;
 import com.example.minispring.util.ClassScanner;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
@@ -225,7 +226,10 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     private void scanBeanDefinitions(String basePackage) {
         List<Class<?>> classes = ClassScanner.scan(basePackage);
         for (Class<?> candidate : classes) {
-            Component component = candidate.getAnnotation(Component.class);
+            if (!isConcreteBeanClass(candidate)) {
+                continue;
+            }
+            Component component = resolveComponentAnnotation(candidate);
             Configuration configuration = candidate.getAnnotation(Configuration.class);
             if (component == null && configuration == null) {
                 continue;
@@ -237,6 +241,22 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
             beanDefinitions.put(beanName, new BeanDefinition(beanName, candidate, scope, primary));
             registerBeanMethods(beanName, candidate);
         }
+    }
+
+    /**
+     * 判断一个类型是否适合作为普通 Bean 创建。
+     *
+     * <p>类扫描会扫到很多 class 文件，其中可能包含注解、接口、枚举和抽象类。
+     * 这些类型不能通过构造器创建成业务对象，所以应该在注册 BeanDefinition 前过滤掉。</p>
+     *
+     * @param candidate 扫描到的候选类型
+     * @return 可以作为 Bean 返回 true
+     */
+    private boolean isConcreteBeanClass(Class<?> candidate) {
+        return !candidate.isAnnotation()
+                && !candidate.isInterface()
+                && !candidate.isEnum()
+                && !Modifier.isAbstract(candidate.getModifiers());
     }
 
     /**
@@ -869,11 +889,72 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
         if (component != null && !component.value().isBlank()) {
             return component.value();
         }
+        String stereotypeBeanName = resolveStereotypeBeanName(beanClass);
+        if (!stereotypeBeanName.isBlank()) {
+            return stereotypeBeanName;
+        }
         if (configuration != null && !configuration.value().isBlank()) {
             return configuration.value();
         }
         String simpleName = beanClass.getSimpleName();
         return Character.toLowerCase(simpleName.charAt(0)) + simpleName.substring(1);
+    }
+
+    /**
+     * 解析组件注解。
+     *
+     * <p>最开始 mini-spring 只识别直接标在类上的 {@code @Component}。
+     * 但 MVC 中的 {@code @Controller} 本质上也是一种组件注解，所以这里额外支持
+     * “组合注解”：如果某个注解本身标了 {@code @Component}，那么标了这个注解的类也会被当成 Bean。
+     * 这和 Spring 中 {@code @Controller}、{@code @Service}、{@code @Repository} 的设计思路类似。</p>
+     *
+     * @param beanClass 候选 Bean 类型
+     * @return 找到的 Component 注解，找不到返回 null
+     */
+    private Component resolveComponentAnnotation(Class<?> beanClass) {
+        Component directComponent = beanClass.getAnnotation(Component.class);
+        if (directComponent != null) {
+            return directComponent;
+        }
+
+        for (Annotation annotation : beanClass.getAnnotations()) {
+            Component metaComponent = annotation.annotationType().getAnnotation(Component.class);
+            if (metaComponent != null) {
+                return metaComponent;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 从组合注解上读取 Bean 名称。
+     *
+     * <p>{@code @Controller("userController")} 这种写法并不是直接设置 {@code @Component}
+     * 的 value，而是设置 {@code @Controller} 自己的 value。为了让教学项目使用起来更自然，
+     * 这里通过反射读取组合注解上的 {@code value()} 方法。</p>
+     *
+     * @param beanClass Bean 类型
+     * @return 组合注解指定的 Bean 名称，没有指定返回空字符串
+     */
+    private String resolveStereotypeBeanName(Class<?> beanClass) {
+        for (Annotation annotation : beanClass.getAnnotations()) {
+            if (annotation.annotationType().getAnnotation(Component.class) == null) {
+                continue;
+            }
+            try {
+                Method valueMethod = annotation.annotationType().getDeclaredMethod("value");
+                Object value = valueMethod.invoke(annotation);
+                if (value instanceof String && !((String) value).isBlank()) {
+                    return (String) value;
+                }
+            } catch (NoSuchMethodException ex) {
+                return "";
+            } catch (Exception ex) {
+                throw new BeansException("Failed to read component name from "
+                        + annotation.annotationType().getName(), ex);
+            }
+        }
+        return "";
     }
 
     /**

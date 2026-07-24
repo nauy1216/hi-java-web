@@ -1,0 +1,47 @@
+plugins {
+    // mini-spring-mvc 先作为一个框架库存在，后续可以被 Web 示例项目依赖。
+    id 'java-library'
+}
+
+repositories {
+    // Servlet API 与测试框架从 Maven Central 获取。
+    mavenCentral()
+}
+
+dependencies {
+    // MVC 层复用 mini-spring 已经实现的 IoC、注入、生命周期、事件等能力。
+    api project(':mini-spring')
+
+    // 编译期需要 Servlet 接口，例如 HttpServletRequest、HttpServletResponse、HttpServlet。
+    // 真正运行时这些类由外部 Tomcat 提供，所以这里使用 compileOnly，避免把 Servlet 容器打进框架包。
+    compileOnly 'javax.servlet:javax.servlet-api:4.0.1'
+
+    // 测试代码会直接引用 HandlerAdapter 等带有 Servlet 参数类型的方法，
+    // 所以测试编译 classpath 里也需要 Servlet API。
+    testImplementation 'javax.servlet:javax.servlet-api:4.0.1'
+
+    // 使用 JUnit 5 编写标准测试用例，保证 mini-spring-mvc 像一个可维护的开发库。
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+java {
+    // 和当前工作区中的 mini-spring 保持一致。
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // 项目会包含大量中文教学注释，统一使用 UTF-8 编译。
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    // 启用 JUnit 5 平台。
+    useJUnitPlatform()
+
+    // 命令行中显示测试结果，便于学习时确认每个功能是否跑通。
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+    }
+}
