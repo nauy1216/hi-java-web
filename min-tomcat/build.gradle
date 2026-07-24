@@ -3,6 +3,16 @@ plugins {
     id 'application'
 }
 
+repositories {
+    // JDBC 是 JDK 标准 API，但 MySQL 驱动实现需要从 Maven Central 下载。
+    mavenCentral()
+}
+
+dependencies {
+    // 代码里只使用 java.sql 原生 JDBC API；这个依赖提供 MySQL 5.6 的 JDBC 驱动实现。
+    runtimeOnly 'mysql:mysql-connector-java:5.1.49'
+}
+
 java {
     // 使用 JDK 17，和当前开发环境及现代 IDEA 默认支持保持一致。
     sourceCompatibility = JavaVersion.VERSION_17

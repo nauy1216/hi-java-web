@@ -1,6 +1,14 @@
 # min-tomcat
 
-一个只使用 JDK 标准库实现的简易 Tomcat，用 Gradle 构建。
+一个用于学习 Web 容器原理的简易 Tomcat，用 Gradle 构建。
+
+核心容器代码只使用 JDK 标准库。数据库访问代码使用原生 JDBC API，也就是 `java.sql.Connection`、`PreparedStatement`、`ResultSet`。
+
+注意：JDK 只提供 JDBC 接口，不内置 MySQL 驱动实现，所以运行查询接口时需要 MySQL Connector/J。当前项目在 Gradle 中配置了运行时依赖：
+
+```gradle
+runtimeOnly 'mysql:mysql-connector-java:5.1.49'
+```
 
 ## 结构
 
@@ -11,6 +19,35 @@
 - `HttpProcessor`: 解析请求、查找 Servlet、写回响应。
 - `StandardEngine / StandardHost / StandardContext / StandardWrapper`: 简化版容器层。
 - `HttpServlet`: 支持 `GET` 和 `POST` 的基础 Servlet。
+- `Database / DatabaseConfig`: 原生 JDBC 数据库连接工具。
+- `StudentServlet`: 学生表单表查询接口。
+- `TeacherServlet`: 老师表单表查询接口。
+
+## 数据库配置
+
+默认连接 Docker 中的 MySQL 5.6：
+
+| 配置 | 默认值 |
+| --- | --- |
+| JDBC URL | `jdbc:mysql://127.0.0.1:3306/example?useUnicode=true&characterEncoding=utf8&useSSL=false` |
+| 用户名 | `root` |
+| 密码 | `123456` |
+
+可以通过环境变量覆盖：
+
+```bash
+export MIN_TOMCAT_DB_URL='jdbc:mysql://127.0.0.1:3306/example?useUnicode=true&characterEncoding=utf8&useSSL=false'
+export MIN_TOMCAT_DB_USER='root'
+export MIN_TOMCAT_DB_PASSWORD='123456'
+```
+
+启动 `min-tomcat` 前，先确认 MySQL 已经启动：
+
+```bash
+cd /Users/liuchengyuan2025/Documents/java/hi-java-web/docker/mysql56
+docker compose up -d
+docker compose ps
+```
 
 ## 在 IDEA 中运行
 
@@ -39,4 +76,72 @@ gradle :min-tomcat:run --args="--port 9090"
 curl 'http://localhost:8080/'
 curl 'http://localhost:8080/echo?name=codex'
 curl -X POST http://localhost:8080/echo -d "name=codex&lang=java"
+```
+
+## JDBC 查询接口
+
+### 查询学生列表
+
+```bash
+curl 'http://localhost:8080/students'
+```
+
+支持参数：
+
+| 参数 | 含义 | 示例 |
+| --- | --- | --- |
+| `id` | 按学生 ID 精确查询 | `/students?id=1` |
+| `student_no` | 按学号精确查询 | `/students?student_no=S20260001` |
+| `name` | 按姓名模糊查询 | `/students?name=张` |
+| `limit` | 限制返回条数，最大 500 | `/students?limit=10` |
+
+示例：
+
+```bash
+curl 'http://localhost:8080/students?id=1'
+curl 'http://localhost:8080/students?student_no=S20260001'
+curl 'http://localhost:8080/students?name=张&limit=10'
+```
+
+返回 JSON 示例：
+
+```json
+[
+  {
+    "id": 1,
+    "studentNo": "S20260001",
+    "name": "张三",
+    "gender": "male",
+    "age": 18,
+    "className": "一班",
+    "phone": "13800000001",
+    "email": "zhangsan@example.com",
+    "createdAt": "2026-07-24 12:00:00.0",
+    "updatedAt": "2026-07-24 12:00:00.0"
+  }
+]
+```
+
+### 查询老师列表
+
+```bash
+curl 'http://localhost:8080/teachers'
+```
+
+支持参数：
+
+| 参数 | 含义 | 示例 |
+| --- | --- | --- |
+| `id` | 按老师 ID 精确查询 | `/teachers?id=1` |
+| `teacher_no` | 按工号精确查询 | `/teachers?teacher_no=T20260001` |
+| `name` | 按姓名模糊查询 | `/teachers?name=王` |
+| `subject` | 按学科精确查询 | `/teachers?subject=Java` |
+| `limit` | 限制返回条数，最大 500 | `/teachers?limit=10` |
+
+示例：
+
+```bash
+curl 'http://localhost:8080/teachers?id=1'
+curl 'http://localhost:8080/teachers?teacher_no=T20260001'
+curl 'http://localhost:8080/teachers?subject=Java'
 ```

@@ -3,6 +3,8 @@ package com.example.minitomcat.bootstrap;
 import com.example.minitomcat.core.MiniTomcat;
 import com.example.minitomcat.webapp.EchoServlet;
 import com.example.minitomcat.webapp.HelloServlet;
+import com.example.minitomcat.webapp.StudentServlet;
+import com.example.minitomcat.webapp.TeacherServlet;
 
 /**
  * 程序启动入口。
@@ -34,6 +36,8 @@ public final class Bootstrap {
         // 注册两个示例 Servlet。这里的 mapping 类似 web.xml 里的 url-pattern。
         tomcat.addServlet("/", "helloServlet", new HelloServlet());
         tomcat.addServlet("/echo", "echoServlet", new EchoServlet());
+        tomcat.addServlet("/students", "studentServlet", new StudentServlet());
+        tomcat.addServlet("/teachers", "teacherServlet", new TeacherServlet());
 
         // IDEA 或终端停止进程时，尽量优雅关闭 ServerSocket 和线程池。
         Runtime.getRuntime().addShutdownHook(new Thread(tomcat::stopQuietly, "min-tomcat-shutdown"));
