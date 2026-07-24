@@ -24,6 +24,10 @@
 | `close()` | 关闭容器并销毁 singleton Bean |
 | 简化版 AOP | 基于 JDK 动态代理增强实现了接口的 Bean |
 | `@Log` | 标注类或方法后自动打印入参、返回值和耗时 |
+| 事件机制 | 支持同步发布事件和按泛型匹配监听器 |
+| `ApplicationEvent` | 应用事件基类 |
+| `ApplicationListener` | 应用事件监听器 |
+| `publishEvent()` | 发布事件并同步通知匹配监听器 |
 | `getBean(String)` | 按名称获取 Bean |
 | `getBean(String, Class<T>)` | 按名称和类型获取 Bean |
 | `getBean(Class<T>)` | 按类型获取 Bean |
@@ -55,6 +59,8 @@
 [test] BeanPostProcessor after: defaultGreetingService
 [test] BeanPostProcessor before: qualifiedUserService
 [test] BeanPostProcessor after: qualifiedUserService
+[test] BeanPostProcessor before: userCreatedLogListener
+[test] BeanPostProcessor after: userCreatedLogListener
 [test] BeanPostProcessor before/after executed
 [test] @PostConstruct executed
 [test] constructor injection injected dependencies
@@ -68,6 +74,9 @@
 [aop] before defaultGreetingService.greet(args=[mini-spring])
 [aop] after defaultGreetingService.greet, result=Hello mini-spring, cost=...ms
 [test] AOP JDK proxy and @Log passed
+[test] UserRegistrationService register userId=2001
+[event] user created, userId=2001, username=event-user
+[test] ApplicationEvent publishEvent/ApplicationListener passed
 [test] BeanPostProcessor before: requestIdGenerator
 [test] RequestIdGenerator @PostConstruct, requestId=...
 [test] BeanPostProcessor after: requestIdGenerator
@@ -85,7 +94,7 @@
 配置类：
 
 ```java
-@ComponentScan("com.example.minispring.test")
+@ComponentScan("com.example.minispring")
 public class AppConfig {
 }
 ```
@@ -181,6 +190,37 @@ GreetingService greetingService = context.getBean(GreetingService.class);
 greetingService.greet("mini-spring");
 ```
 
+事件机制：
+
+```java
+public class UserCreatedEvent extends ApplicationEvent {
+    private final long userId;
+
+    public UserCreatedEvent(Object source, long userId) {
+        super(source);
+        this.userId = userId;
+    }
+}
+
+@Component
+public class UserCreatedLogListener implements ApplicationListener<UserCreatedEvent> {
+    @Override
+    public void onApplicationEvent(UserCreatedEvent event) {
+        System.out.println("user created: " + event.getUserId());
+    }
+}
+
+@Component
+public class UserRegistrationService {
+    @Autowired
+    private ApplicationContext applicationContext;
+
+    public void register(long userId) {
+        applicationContext.publishEvent(new UserCreatedEvent(this, userId));
+    }
+}
+```
+
 ## test 包覆盖的功能
 
 当前测试代码位于：
@@ -196,15 +236,20 @@ mini-spring/src/main/java/com/example/minispring/test
 | `config/AppConfig.java` | `@ComponentScan` |
 | `repository/MemoryUserRepository.java` | `@Component("userRepository")` 自定义 Bean 名称、`@Primary` |
 | `repository/MysqlUserRepository.java` | 第二个 `UserRepository` 实现，用于测试同类型多 Bean |
+| `event/UserCreatedEvent.java` | 自定义 `ApplicationEvent` |
+| `event/UserCreatedLogListener.java` | `ApplicationListener<UserCreatedEvent>` 泛型监听器 |
 | `service/AppInfoService.java` | `@Component`、`@Value`、`@PostConstruct` |
 | `service/GreetingService.java` | AOP 用接口，演示 JDK 动态代理 |
 | `service/DefaultGreetingService.java` | `@Log` 方法级增强 |
 | `service/UserService.java` | `@Component`、构造器注入、`@Autowired`、`@PostConstruct` |
 | `service/QualifiedUserService.java` | 构造器参数 `@Qualifier` |
+| `service/UserRegistrationService.java` | 注入 `ApplicationContext` 并发布事件 |
 | `service/RequestIdGenerator.java` | `@Scope("prototype")` |
 | `service/ResourceHolder.java` | `DisposableBean`、`close()` 销毁回调 |
 | `processor/LifecycleTraceBeanPostProcessor.java` | `BeanPostProcessor` |
 | `aop/LogAnnotationBeanPostProcessor.java` | 基于 BeanPostProcessor 创建 JDK 动态代理 |
+| `context/event/ApplicationEvent.java` | 事件基类 |
+| `context/event/ApplicationListener.java` | 事件监听器接口 |
 | `helpers/MiniSpringFeatureTests.java` | 覆盖所有已实现功能的测试逻辑 |
 | `helpers/TestAssertions.java` | 简单断言方法 |
 | `Main.java` | 启动容器并调用 helpers |
@@ -216,6 +261,8 @@ mini-spring/src/main/java/com/example/minispring/test
 - `close()` 只销毁 singleton Bean，不统一销毁 prototype Bean
 - AOP 只支持 JDK 动态代理，所以目标 Bean 必须实现接口
 - AOP 目前只增强“从容器获取到的代理对象”的方法调用，不处理目标类内部自调用
+- 事件机制目前是同步调用监听器，不支持异步事件线程池
+- 事件监听器目前通过 `ApplicationListener<E>` 泛型匹配事件类型，不支持注解式监听方法
 - 只扫描文件系统 class，不扫描 jar
 - 不支持循环依赖
 - 不支持复杂类型转换

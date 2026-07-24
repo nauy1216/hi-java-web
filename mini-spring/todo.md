@@ -167,17 +167,23 @@ public String hello(long userId) {
 
 ### 10. ApplicationEvent
 
+状态：已实现。
+
 目标：
 
-- 新增事件基类
-- 支持自定义事件
+- [x] 新增事件基类
+- [x] 支持自定义事件
 
 ### 11. ApplicationListener
 
+状态：已实现。
+
 目标：
 
-- 支持注册事件监听器
-- 支持 `publishEvent`
+- [x] 支持注册事件监听器
+- [x] 支持 `publishEvent`
+- [x] 支持按监听器泛型匹配事件类型
+- [x] 支持把 `ApplicationContext` 注入业务 Bean 后发布事件
 
 示例：
 

@@ -13,13 +13,17 @@ import com.example.minispring.beans.BeanScope;
 import com.example.minispring.beans.BeansException;
 import com.example.minispring.beans.factory.DisposableBean;
 import com.example.minispring.beans.factory.config.BeanPostProcessor;
+import com.example.minispring.context.event.ApplicationEvent;
+import com.example.minispring.context.event.ApplicationListener;
 import com.example.minispring.util.ClassScanner;
 import com.example.minispring.util.PropertyResolver;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Method;
+import java.lang.reflect.Type;
 import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -118,9 +122,35 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     @Override
     public <T> T getBean(Class<T> type) {
         assertContextOpen();
+        if (type.isAssignableFrom(getClass())) {
+            return type.cast(this);
+        }
         BeanDefinition matchedDefinition = resolveBeanDefinitionByType(type);
         Object matchedBean = getBean(matchedDefinition.getBeanName());
         return type.cast(matchedBean);
+    }
+
+    /**
+     * 发布应用事件。
+     *
+     * <p>mini-spring 当前实现的是同步事件机制：调用 {@code publishEvent()} 的线程会直接挨个执行
+     * 所有匹配的监听器。这样最容易看清楚事件从发布到消费的完整调用链。</p>
+     *
+     * @param event 要发布的事件
+     */
+    @Override
+    public void publishEvent(ApplicationEvent event) {
+        assertContextOpen();
+        for (Map.Entry<String, Object> entry : singletonObjects.entrySet()) {
+            Object bean = entry.getValue();
+            if (!(bean instanceof ApplicationListener)) {
+                continue;
+            }
+            if (!supportsEvent(bean, event)) {
+                continue;
+            }
+            invokeApplicationListener(entry.getKey(), (ApplicationListener<?>) bean, event);
+        }
     }
 
     /**
@@ -552,6 +582,82 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
             current = processor.postProcessAfterInitialization(current, beanName);
         }
         return current;
+    }
+
+    /**
+     * 判断监听器是否支持当前事件。
+     *
+     * <p>如果监听器声明了泛型，例如 {@code ApplicationListener<UserCreatedEvent>}，
+     * 容器就只把 {@code UserCreatedEvent} 或它的子类事件交给这个监听器。
+     * 如果没有声明明确泛型，则认为它愿意接收所有事件。</p>
+     *
+     * @param listener 监听器 Bean
+     * @param event 当前发布的事件
+     * @return 支持该事件返回 true
+     */
+    private boolean supportsEvent(Object listener, ApplicationEvent event) {
+        Class<?> eventType = resolveListenerEventType(listener.getClass());
+        return eventType == null || eventType.isAssignableFrom(event.getClass());
+    }
+
+    /**
+     * 解析监听器声明的事件泛型类型。
+     *
+     * @param listenerClass 监听器类型
+     * @return 事件类型；无法解析时返回 null
+     */
+    private Class<?> resolveListenerEventType(Class<?> listenerClass) {
+        for (Type genericInterface : listenerClass.getGenericInterfaces()) {
+            Class<?> eventType = resolveEventTypeFromInterface(genericInterface);
+            if (eventType != null) {
+                return eventType;
+            }
+        }
+
+        Class<?> superClass = listenerClass.getSuperclass();
+        if (superClass == null || Object.class.equals(superClass)) {
+            return null;
+        }
+        return resolveListenerEventType(superClass);
+    }
+
+    /**
+     * 从一个接口声明中解析 {@code ApplicationListener<E>} 的 E。
+     *
+     * @param genericInterface 接口声明
+     * @return 事件类型；无法解析时返回 null
+     */
+    private Class<?> resolveEventTypeFromInterface(Type genericInterface) {
+        if (!(genericInterface instanceof ParameterizedType)) {
+            return null;
+        }
+
+        ParameterizedType parameterizedType = (ParameterizedType) genericInterface;
+        if (!ApplicationListener.class.equals(parameterizedType.getRawType())) {
+            return null;
+        }
+
+        Type eventType = parameterizedType.getActualTypeArguments()[0];
+        if (eventType instanceof Class<?>) {
+            return (Class<?>) eventType;
+        }
+        return null;
+    }
+
+    /**
+     * 调用事件监听器。
+     *
+     * @param beanName 监听器 Bean 名称
+     * @param listener 监听器实例
+     * @param event 当前事件
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void invokeApplicationListener(String beanName, ApplicationListener listener, ApplicationEvent event) {
+        try {
+            listener.onApplicationEvent(event);
+        } catch (Exception ex) {
+            throw new BeansException("Failed to invoke application listener " + beanName, ex);
+        }
     }
 
     /**

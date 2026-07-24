@@ -2,6 +2,7 @@ package com.example.minispring.test.helpers;
 
 import com.example.minispring.aop.LogAnnotationBeanPostProcessor;
 import com.example.minispring.context.ApplicationContext;
+import com.example.minispring.test.event.UserCreatedLogListener;
 import com.example.minispring.test.processor.LifecycleTraceBeanPostProcessor;
 import com.example.minispring.test.repository.UserRepository;
 import com.example.minispring.test.service.AppInfoService;
@@ -9,6 +10,7 @@ import com.example.minispring.test.service.GreetingService;
 import com.example.minispring.test.service.QualifiedUserService;
 import com.example.minispring.test.service.RequestIdGenerator;
 import com.example.minispring.test.service.ResourceHolder;
+import com.example.minispring.test.service.UserRegistrationService;
 import com.example.minispring.test.service.UserService;
 
 import java.lang.reflect.Proxy;
@@ -43,6 +45,8 @@ public final class MiniSpringFeatureTests {
         QualifiedUserService qualifiedUserService = context.getBean(QualifiedUserService.class);
         ResourceHolder resourceHolder = context.getBean(ResourceHolder.class);
         GreetingService greetingService = context.getBean(GreetingService.class);
+        UserRegistrationService userRegistrationService = context.getBean(UserRegistrationService.class);
+        UserCreatedLogListener userCreatedLogListener = context.getBean(UserCreatedLogListener.class);
         LifecycleTraceBeanPostProcessor processor = context.getBean(LifecycleTraceBeanPostProcessor.class);
         LogAnnotationBeanPostProcessor logProcessor = context.getBean(LogAnnotationBeanPostProcessor.class);
 
@@ -54,6 +58,7 @@ public final class MiniSpringFeatureTests {
         assertGetBean(userRepository, namedRepository);
         assertQualifier(qualifiedUserService);
         assertAop(greetingService, logProcessor);
+        assertEvent(context, userRegistrationService, userCreatedLogListener);
         assertScope(context, userService);
         assertBusinessMethod(userService);
         assertCloseAndDisposableBean(context, resourceHolder);
@@ -181,6 +186,30 @@ public final class MiniSpringFeatureTests {
         assertTrue(logProcessor.getInvocationCount("defaultGreetingService", "greet") == 1,
                 "@Log should record one greet invocation");
         System.out.println("[test] AOP JDK proxy and @Log passed");
+    }
+
+    /**
+     * 验证同步事件机制。
+     *
+     * <p>这里通过 UserRegistrationService 发布 {@code UserCreatedEvent}，
+     * 再验证 UserCreatedLogListener 是否收到了事件。</p>
+     *
+     * @param context mini-spring 容器
+     * @param userRegistrationService 发布事件的业务 Bean
+     * @param userCreatedLogListener 接收事件的监听器 Bean
+     */
+    private static void assertEvent(ApplicationContext context, UserRegistrationService userRegistrationService,
+                                    UserCreatedLogListener userCreatedLogListener) {
+        assertSame(context, userRegistrationService.getApplicationContext(),
+                "ApplicationContext should be injectable into application beans");
+        userRegistrationService.register(2001L, "event-user");
+        assertTrue(userCreatedLogListener.getEventCount() == 1,
+                "ApplicationListener should receive published event");
+        assertTrue(userCreatedLogListener.getLastUserId() == 2001L,
+                "ApplicationListener should receive event data");
+        assertEquals("event-user", userCreatedLogListener.getLastUsername(),
+                "ApplicationListener should receive username");
+        System.out.println("[test] ApplicationEvent publishEvent/ApplicationListener passed");
     }
 
     /**

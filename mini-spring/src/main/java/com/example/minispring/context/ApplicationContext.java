@@ -1,5 +1,7 @@
 package com.example.minispring.context;
 
+import com.example.minispring.context.event.ApplicationEvent;
+
 /**
  * 应用上下文接口。
  *
@@ -32,6 +34,16 @@ public interface ApplicationContext extends AutoCloseable {
      * @param <T> Bean 泛型类型
      */
     <T> T getBean(Class<T> type);
+
+    /**
+     * 发布应用事件。
+     *
+     * <p>容器会找到所有匹配该事件类型的 {@code ApplicationListener}，
+     * 并在当前线程中同步调用监听器。</p>
+     *
+     * @param event 要发布的事件
+     */
+    void publishEvent(ApplicationEvent event);
 
     /**
      * 关闭容器。
