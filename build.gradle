@@ -1,0 +1,5 @@
+allprojects {
+    // 所有子项目共享的 Maven 坐标信息。这里没有配置仓库和依赖，因为项目只使用 JDK 标准库。
+    group = 'com.example'
+    version = '1.0.0'
+}

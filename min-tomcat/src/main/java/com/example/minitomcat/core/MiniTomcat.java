@@ -1,0 +1,92 @@
+package com.example.minitomcat.core;
+
+import com.example.minitomcat.container.StandardContext;
+import com.example.minitomcat.container.StandardEngine;
+import com.example.minitomcat.container.StandardHost;
+import com.example.minitomcat.http.HttpConnector;
+import com.example.minitomcat.servlet.Servlet;
+
+/**
+ * 面向使用者的门面类。
+ *
+ * <p>学习 Tomcat 时，组件很多容易迷路。MiniTomcat 把内部组装过程藏起来，
+ * 外部只需要关注“创建服务器、注册 Servlet、启动服务器”。</p>
+ */
+public final class MiniTomcat {
+    private final StandardServer server;
+    private final StandardContext context;
+
+    /**
+     * 创建并组装一个完整的迷你 Tomcat。
+     *
+     * @param port HTTP Connector 要监听的端口
+     */
+    public MiniTomcat(int port) {
+        // Server 是最外层组件，代表整个服务器进程。
+        this.server = new StandardServer();
+
+        // Context 对应一个 Web 应用。这里使用 ROOT 表示根应用。
+        this.context = new StandardContext("ROOT");
+
+        // 组件层次：Engine -> Host -> Context -> Wrapper(Servlet)。
+        StandardHost host = new StandardHost("localhost", context);
+        StandardEngine engine = new StandardEngine("min-tomcat", host);
+
+        // Connector 负责网络 IO：监听端口、接收 Socket、解析 HTTP。
+        HttpConnector connector = new HttpConnector(port);
+
+        // Service 把 Connector 和 Container 组合到一起。
+        StandardService service = new StandardService("Catalina", engine, connector);
+
+        server.addService(service);
+    }
+
+    /**
+     * 注册一个 Servlet 到指定 URL。
+     *
+     * @param mapping URL 映射，例如 {@code /} 或 {@code /echo}
+     * @param name Servlet 名称，用于调试和学习容器结构
+     * @param servlet 处理请求的 Servlet 实例
+     */
+    public void addServlet(String mapping, String name, Servlet servlet) {
+        context.addServlet(mapping, name, servlet);
+    }
+
+    /**
+     * 启动整个服务器。
+     *
+     * @throws Exception 启动任一底层组件失败时抛出
+     */
+    public void start() throws Exception {
+        server.start();
+    }
+
+    /**
+     * 阻塞当前线程，让服务器保持运行。
+     *
+     * @throws InterruptedException 当前线程被中断时抛出
+     */
+    public void await() throws InterruptedException {
+        server.await();
+    }
+
+    /**
+     * 停止整个服务器。
+     *
+     * @throws Exception 停止任一底层组件失败时抛出
+     */
+    public void stop() throws Exception {
+        server.stop();
+    }
+
+    /**
+     * 给 ShutdownHook 使用的安静停止方法，避免 checked exception 泄漏到 lambda 外。
+     */
+    public void stopQuietly() {
+        try {
+            stop();
+        } catch (Exception ex) {
+            ex.printStackTrace(System.err);
+        }
+    }
+}

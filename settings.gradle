@@ -1,0 +1,5 @@
+// Gradle 根工程名。IDEA 打开 hi-java-web 目录时会识别这个工程。
+rootProject.name = 'hi-java-web'
+
+// 注册 min-tomcat 子项目，对应 ./min-tomcat 目录。
+include 'min-tomcat'

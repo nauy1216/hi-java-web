@@ -1,0 +1,100 @@
+package com.example.minitomcat.container;
+
+import com.example.minitomcat.core.LifecycleBase;
+import com.example.minitomcat.servlet.Servlet;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * 简化版 Context，代表一个 Web 应用。
+ *
+ * <p>真实 Tomcat 中 Context 会管理 Servlet、Filter、Listener、Session、
+ * 静态资源等。本项目只保留 Servlet 映射，重点展示请求路径如何找到 Servlet。</p>
+ */
+public final class StandardContext extends LifecycleBase implements Container {
+    private final String name;
+
+    // key 是 URL mapping，例如 "/"、"/echo"；value 是包装后的 Servlet。
+    private final Map<String, StandardWrapper> wrappers = new LinkedHashMap<>();
+
+    /**
+     * 创建一个 Web 应用上下文。
+     *
+     * @param name Context 名称，例如 ROOT
+     */
+    public StandardContext(String name) {
+        this.name = name;
+    }
+
+    /**
+     * 返回 Context 名称。
+     *
+     * @return 当前 Context 的名称
+     */
+    @Override
+    public String getName() {
+        return name;
+    }
+
+    /**
+     * 把 URL 映射和 Servlet 实例注册到当前 Web 应用。
+     *
+     * @param mapping URL 映射路径
+     * @param name Servlet 名称
+     * @param servlet Servlet 实例
+     */
+    public void addServlet(String mapping, String name, Servlet servlet) {
+        String normalized = normalizePath(mapping);
+        wrappers.put(normalized, new StandardWrapper(name, normalized, servlet));
+    }
+
+    /**
+     * 根据请求路径查找对应 Wrapper。
+     *
+     * @param requestPath 请求路径
+     * @return 匹配到的 Wrapper，找不到时返回 {@code null}
+     */
+    public StandardWrapper findWrapper(String requestPath) {
+        return wrappers.get(normalizePath(requestPath));
+    }
+
+    /**
+     * 启动当前 Context 下注册的所有 Wrapper。
+     */
+    @Override
+    protected void startInternal() throws Exception {
+        // Context 启动时初始化所有 Wrapper，Wrapper 再初始化 Servlet。
+        for (StandardWrapper wrapper : wrappers.values()) {
+            wrapper.start();
+        }
+    }
+
+    /**
+     * 停止当前 Context 下注册的所有 Wrapper。
+     */
+    @Override
+    protected void stopInternal() throws Exception {
+        // Context 停止时销毁所有 Servlet。
+        for (StandardWrapper wrapper : wrappers.values()) {
+            wrapper.stop();
+        }
+    }
+
+    /**
+     * 统一路径格式，避免 "/echo/" 和 "echo" 这类写法导致映射失败。
+     *
+     * @param path 原始路径
+     * @return 标准化后的路径
+     */
+    private static String normalizePath(String path) {
+        if (path == null || path.isBlank() || "/".equals(path)) {
+            return "/";
+        }
+        String normalized = path.startsWith("/") ? path : "/" + path;
+        while (normalized.length() > 1 && normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return normalized;
+    }
+}
