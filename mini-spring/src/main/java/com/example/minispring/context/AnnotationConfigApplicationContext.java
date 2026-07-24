@@ -11,6 +11,7 @@ import com.example.minispring.annotation.Value;
 import com.example.minispring.beans.BeanDefinition;
 import com.example.minispring.beans.BeanScope;
 import com.example.minispring.beans.BeansException;
+import com.example.minispring.beans.factory.DisposableBean;
 import com.example.minispring.beans.factory.config.BeanPostProcessor;
 import com.example.minispring.util.ClassScanner;
 import com.example.minispring.util.PropertyResolver;
@@ -49,6 +50,7 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     private final List<BeanPostProcessor> beanPostProcessors = new ArrayList<>();
     private final Set<String> creatingBeans = new HashSet<>();
     private final PropertyResolver propertyResolver = new PropertyResolver("application.properties");
+    private boolean closed;
 
     /**
      * 创建并启动容器。
@@ -72,6 +74,7 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      */
     @Override
     public Object getBean(String name) {
+        assertContextOpen();
         BeanDefinition beanDefinition = beanDefinitions.get(name);
         if (beanDefinition != null && beanDefinition.isPrototype()) {
             return createAndInitializeBean(beanDefinition);
@@ -97,6 +100,7 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      */
     @Override
     public <T> T getBean(String name, Class<T> type) {
+        assertContextOpen();
         Object bean = getBean(name);
         if (!type.isAssignableFrom(bean.getClass())) {
             throw new BeansException("Bean '" + name + "' is not of type " + type.getName());
@@ -113,9 +117,31 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      */
     @Override
     public <T> T getBean(Class<T> type) {
+        assertContextOpen();
         BeanDefinition matchedDefinition = resolveBeanDefinitionByType(type);
         Object matchedBean = getBean(matchedDefinition.getBeanName());
         return type.cast(matchedBean);
+    }
+
+    /**
+     * 关闭容器并销毁 singleton Bean。
+     *
+     * <p>mini-spring 当前只管理 singleton Bean 的完整生命周期，所以 {@code close()} 只遍历
+     * 单例池 {@code singletonObjects}。prototype Bean 每次获取都会新建，容器创建后不再长期持有，
+     * 因此这里不会统一销毁 prototype Bean。</p>
+     *
+     * <p>这个方法是幂等的：重复调用 {@code close()} 不会重复销毁 Bean。</p>
+     */
+    @Override
+    public void close() {
+        if (closed) {
+            return;
+        }
+        closed = true;
+        destroySingletons();
+        singletonObjects.clear();
+        beanPostProcessors.clear();
+        creatingBeans.clear();
     }
 
     /**
@@ -130,6 +156,18 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
             throw new BeansException("Missing @ComponentScan on " + configClass.getName());
         }
         return componentScan.value();
+    }
+
+    /**
+     * 确认容器仍处于可用状态。
+     *
+     * <p>容器关闭后，单例池已经被清空，再继续获取 Bean 容易制造很隐蔽的问题。
+     * 所以这里直接抛出异常，明确告诉使用者：这个 ApplicationContext 已经不能再使用。</p>
+     */
+    private void assertContextOpen() {
+        if (closed) {
+            throw new BeansException("ApplicationContext is already closed");
+        }
     }
 
     /**
@@ -514,6 +552,42 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
             current = processor.postProcessAfterInitialization(current, beanName);
         }
         return current;
+    }
+
+    /**
+     * 销毁所有已经创建好的 singleton Bean。
+     *
+     * <p>为了更接近真实容器的行为，这里使用“创建顺序的反方向”进行销毁。
+     * 原因是：后创建的 Bean 往往依赖先创建的 Bean，反向销毁可以尽量让依赖方先释放。</p>
+     */
+    private void destroySingletons() {
+        List<String> beanNames = new ArrayList<>(singletonObjects.keySet());
+        for (int i = beanNames.size() - 1; i >= 0; i--) {
+            String beanName = beanNames.get(i);
+            Object bean = singletonObjects.get(beanName);
+            destroyBean(beanName, bean);
+        }
+    }
+
+    /**
+     * 销毁单个 Bean。
+     *
+     * <p>当前只支持 {@code DisposableBean} 接口这种销毁方式。
+     * 后续可以继续扩展 {@code @PreDestroy} 或自定义 destroyMethod。</p>
+     *
+     * @param beanName Bean 名称
+     * @param bean Bean 实例
+     */
+    private void destroyBean(String beanName, Object bean) {
+        if (!(bean instanceof DisposableBean)) {
+            return;
+        }
+
+        try {
+            ((DisposableBean) bean).destroy();
+        } catch (Exception ex) {
+            throw new BeansException("Failed to destroy bean " + beanName, ex);
+        }
     }
 
     /**

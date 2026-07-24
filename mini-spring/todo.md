@@ -108,11 +108,14 @@ public interface InitializingBean {
 
 ### 6. DisposableBean 和 close()
 
+状态：已实现。
+
 目标：
 
-- 新增 `DisposableBean`
-- `ApplicationContext` 支持 `close()`
-- 容器关闭时销毁单例 Bean
+- [x] 新增 `DisposableBean`
+- [x] `ApplicationContext` 支持 `close()`
+- [x] 容器关闭时销毁单例 Bean
+- [x] `close()` 重复调用不会重复销毁 Bean
 
 示例：
 

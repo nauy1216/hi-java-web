@@ -6,6 +6,7 @@ import com.example.minispring.test.repository.UserRepository;
 import com.example.minispring.test.service.AppInfoService;
 import com.example.minispring.test.service.QualifiedUserService;
 import com.example.minispring.test.service.RequestIdGenerator;
+import com.example.minispring.test.service.ResourceHolder;
 import com.example.minispring.test.service.UserService;
 
 import static com.example.minispring.test.helpers.TestAssertions.assertEquals;
@@ -36,6 +37,7 @@ public final class MiniSpringFeatureTests {
         UserRepository userRepository = context.getBean(UserRepository.class);
         UserRepository namedRepository = context.getBean("userRepository", UserRepository.class);
         QualifiedUserService qualifiedUserService = context.getBean(QualifiedUserService.class);
+        ResourceHolder resourceHolder = context.getBean(ResourceHolder.class);
         LifecycleTraceBeanPostProcessor processor = context.getBean(LifecycleTraceBeanPostProcessor.class);
 
         assertBeanPostProcessor(processor);
@@ -47,6 +49,7 @@ public final class MiniSpringFeatureTests {
         assertQualifier(qualifiedUserService);
         assertScope(context, userService);
         assertBusinessMethod(userService);
+        assertCloseAndDisposableBean(context, resourceHolder);
     }
 
     /**
@@ -158,5 +161,19 @@ public final class MiniSpringFeatureTests {
         String message = userService.hello(1001L);
         assertEquals("Hello user-1001 from mini-spring 1.0.0", message, "UserService hello result");
         System.out.println("[test] " + message);
+    }
+
+    /**
+     * 验证 {@code close()} 会触发 {@code DisposableBean.destroy()}。
+     *
+     * @param context mini-spring 容器
+     * @param resourceHolder 测试用资源 Bean
+     */
+    private static void assertCloseAndDisposableBean(ApplicationContext context, ResourceHolder resourceHolder) {
+        assertTrue(!resourceHolder.isDestroyed(), "DisposableBean should not be destroyed before context.close()");
+        context.close();
+        assertTrue(resourceHolder.isDestroyed(), "context.close() should call DisposableBean.destroy()");
+        context.close();
+        System.out.println("[test] close() called DisposableBean.destroy");
     }
 }

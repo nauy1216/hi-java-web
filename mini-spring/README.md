@@ -20,6 +20,8 @@
 | `@Value` | 从 `application.properties` 注入配置 |
 | `@PostConstruct` | 属性注入完成后执行初始化方法 |
 | `BeanPostProcessor` | Bean 初始化前后扩展点 |
+| `DisposableBean` | 容器关闭时释放 Bean 持有的资源 |
+| `close()` | 关闭容器并销毁 singleton Bean |
 | `getBean(String)` | 按名称获取 Bean |
 | `getBean(String, Class<T>)` | 按名称和类型获取 Bean |
 | `getBean(Class<T>)` | 按类型获取 Bean |
@@ -39,6 +41,8 @@
 [test] BeanPostProcessor after: mysqlUserRepository
 [test] BeanPostProcessor before: userRepository
 [test] BeanPostProcessor after: userRepository
+[test] BeanPostProcessor before: resourceHolder
+[test] BeanPostProcessor after: resourceHolder
 [test] BeanPostProcessor before: userService
 [test] UserService @PostConstruct
 [test] BeanPostProcessor after: userService
@@ -65,6 +69,8 @@
 [test] BeanPostProcessor after: requestIdGenerator
 [test] @Scope singleton/prototype passed
 [test] Hello user-1001 from mini-spring 1.0.0
+[test] ResourceHolder DisposableBean.destroy
+[test] close() called DisposableBean.destroy
 ```
 
 ## 示例代码
@@ -133,6 +139,19 @@ public class QualifiedUserService {
 ```java
 ApplicationContext context = new AnnotationConfigApplicationContext(AppConfig.class);
 UserService userService = context.getBean(UserService.class);
+context.close();
+```
+
+关闭容器时释放资源：
+
+```java
+@Component
+public class ResourceHolder implements DisposableBean {
+    @Override
+    public void destroy() {
+        System.out.println("release resource");
+    }
+}
 ```
 
 ## test 包覆盖的功能
@@ -154,6 +173,7 @@ mini-spring/src/main/java/com/example/minispring/test
 | `service/UserService.java` | `@Component`、构造器注入、`@Autowired`、`@PostConstruct` |
 | `service/QualifiedUserService.java` | 构造器参数 `@Qualifier` |
 | `service/RequestIdGenerator.java` | `@Scope("prototype")` |
+| `service/ResourceHolder.java` | `DisposableBean`、`close()` 销毁回调 |
 | `processor/LifecycleTraceBeanPostProcessor.java` | `BeanPostProcessor` |
 | `helpers/MiniSpringFeatureTests.java` | 覆盖所有已实现功能的测试逻辑 |
 | `helpers/TestAssertions.java` | 简单断言方法 |
@@ -163,6 +183,7 @@ mini-spring/src/main/java/com/example/minispring/test
 
 - 构造器选择规则很简单：唯一构造器优先，否则使用无参构造器
 - `@Autowired` 只支持字段注入，不支持方法注入
+- `close()` 只销毁 singleton Bean，不统一销毁 prototype Bean
 - 只扫描文件系统 class，不扫描 jar
 - 不支持循环依赖
 - 不支持 AOP

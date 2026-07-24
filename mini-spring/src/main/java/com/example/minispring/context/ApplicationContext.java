@@ -5,7 +5,7 @@ package com.example.minispring.context;
  *
  * <p>它是使用者接触 mini-spring 容器的主要入口。</p>
  */
-public interface ApplicationContext {
+public interface ApplicationContext extends AutoCloseable {
     /**
      * 按 Bean 名称获取对象。
      *
@@ -32,4 +32,13 @@ public interface ApplicationContext {
      * @param <T> Bean 泛型类型
      */
     <T> T getBean(Class<T> type);
+
+    /**
+     * 关闭容器。
+     *
+     * <p>关闭时，容器会遍历已经创建好的 singleton Bean。
+     * 如果某个 Bean 实现了 {@code DisposableBean}，就调用它的 {@code destroy()} 方法。</p>
+     */
+    @Override
+    void close();
 }
