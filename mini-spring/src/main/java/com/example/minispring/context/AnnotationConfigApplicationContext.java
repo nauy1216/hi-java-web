@@ -4,8 +4,10 @@ import com.example.minispring.annotation.Autowired;
 import com.example.minispring.annotation.Component;
 import com.example.minispring.annotation.ComponentScan;
 import com.example.minispring.annotation.PostConstruct;
+import com.example.minispring.annotation.Scope;
 import com.example.minispring.annotation.Value;
 import com.example.minispring.beans.BeanDefinition;
+import com.example.minispring.beans.BeanScope;
 import com.example.minispring.beans.BeansException;
 import com.example.minispring.beans.factory.config.BeanPostProcessor;
 import com.example.minispring.util.ClassScanner;
@@ -28,7 +30,7 @@ import java.util.Map;
  *   <li>扫描包下的 {@code @Component}</li>
  *   <li>创建 BeanDefinition</li>
  *   <li>优先实例化 BeanPostProcessor</li>
- *   <li>实例化单例 Bean</li>
+ *   <li>实例化 singleton Bean</li>
  *   <li>执行 {@code @Value} 和 {@code @Autowired} 注入</li>
  *   <li>执行 BeanPostProcessor before</li>
  *   <li>执行 {@code @PostConstruct}</li>
@@ -63,6 +65,11 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      */
     @Override
     public Object getBean(String name) {
+        BeanDefinition beanDefinition = beanDefinitions.get(name);
+        if (beanDefinition != null && beanDefinition.isPrototype()) {
+            return createAndInitializeBean(beanDefinition);
+        }
+
         Object bean = singletonObjects.get(name);
         if (bean == null) {
             throw new BeansException("No bean named '" + name + "'");
@@ -98,21 +105,27 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     public <T> T getBean(Class<T> type) {
         String matchedName = null;
         Object matchedBean = null;
+        BeanDefinition matchedDefinition = null;
 
-        for (Map.Entry<String, Object> entry : singletonObjects.entrySet()) {
-            Object bean = entry.getValue();
-            if (type.isAssignableFrom(bean.getClass())) {
-                if (matchedBean != null) {
+        for (BeanDefinition beanDefinition : beanDefinitions.values()) {
+            if (type.isAssignableFrom(beanDefinition.getBeanClass())) {
+                if (matchedDefinition != null) {
                     throw new BeansException("More than one bean of type " + type.getName()
-                            + ": " + matchedName + ", " + entry.getKey());
+                            + ": " + matchedName + ", " + beanDefinition.getBeanName());
                 }
-                matchedName = entry.getKey();
-                matchedBean = bean;
+                matchedName = beanDefinition.getBeanName();
+                matchedDefinition = beanDefinition;
             }
         }
 
-        if (matchedBean == null) {
+        if (matchedDefinition == null) {
             throw new BeansException("No bean of type " + type.getName());
+        }
+
+        if (matchedDefinition.isPrototype()) {
+            matchedBean = createAndInitializeBean(matchedDefinition);
+        } else {
+            matchedBean = singletonObjects.get(matchedDefinition.getBeanName());
         }
         return type.cast(matchedBean);
     }
@@ -145,7 +158,8 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
             }
 
             String beanName = resolveBeanName(candidate, component);
-            beanDefinitions.put(beanName, new BeanDefinition(beanName, candidate));
+            String scope = resolveScope(candidate);
+            beanDefinitions.put(beanName, new BeanDefinition(beanName, candidate, scope));
         }
     }
 
@@ -171,6 +185,9 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     private void instantiateSingletons() {
         for (BeanDefinition beanDefinition : beanDefinitions.values()) {
             if (singletonObjects.containsKey(beanDefinition.getBeanName())) {
+                continue;
+            }
+            if (beanDefinition.isPrototype()) {
                 continue;
             }
             Object bean = createBean(beanDefinition);
@@ -201,6 +218,22 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
             bean = applyBeanPostProcessorsAfterInitialization(bean, beanName);
             singletonObjects.put(beanName, bean);
         }
+    }
+
+    /**
+     * 创建并完整初始化一个 Bean。
+     *
+     * <p>prototype Bean 每次 getBean 都会走这条路径。</p>
+     *
+     * @param beanDefinition Bean 定义
+     * @return 完整初始化后的 Bean
+     */
+    private Object createAndInitializeBean(BeanDefinition beanDefinition) {
+        Object bean = createBean(beanDefinition);
+        injectFields(bean);
+        bean = applyBeanPostProcessorsBeforeInitialization(bean, beanDefinition.getBeanName());
+        invokePostConstruct(bean);
+        return applyBeanPostProcessorsAfterInitialization(bean, beanDefinition.getBeanName());
     }
 
     /**
@@ -343,5 +376,23 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
         }
         String simpleName = beanClass.getSimpleName();
         return Character.toLowerCase(simpleName.charAt(0)) + simpleName.substring(1);
+    }
+
+    /**
+     * 解析 Bean scope。
+     *
+     * @param beanClass Bean 类型
+     * @return scope 名称
+     */
+    private String resolveScope(Class<?> beanClass) {
+        Scope scope = beanClass.getAnnotation(Scope.class);
+        if (scope == null) {
+            return BeanScope.SINGLETON;
+        }
+        String value = scope.value();
+        if (!BeanScope.SINGLETON.equals(value) && !BeanScope.PROTOTYPE.equals(value)) {
+            throw new BeansException("Unsupported scope '" + value + "' on " + beanClass.getName());
+        }
+        return value;
     }
 }

@@ -29,11 +29,13 @@
 
 ### 2. Bean Scope
 
+状态：已实现。
+
 目标：
 
-- 新增 `@Scope`
-- 支持 `singleton`
-- 支持 `prototype`
+- [x] 新增 `@Scope`
+- [x] 支持 `singleton`
+- [x] 支持 `prototype`
 
 示例：
 

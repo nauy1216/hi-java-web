@@ -4,9 +4,11 @@ import com.example.minispring.context.ApplicationContext;
 import com.example.minispring.test.processor.LifecycleTraceBeanPostProcessor;
 import com.example.minispring.test.repository.UserRepository;
 import com.example.minispring.test.service.AppInfoService;
+import com.example.minispring.test.service.RequestIdGenerator;
 import com.example.minispring.test.service.UserService;
 
 import static com.example.minispring.test.helpers.TestAssertions.assertEquals;
+import static com.example.minispring.test.helpers.TestAssertions.assertNotSame;
 import static com.example.minispring.test.helpers.TestAssertions.assertSame;
 import static com.example.minispring.test.helpers.TestAssertions.assertTrue;
 
@@ -39,7 +41,25 @@ public final class MiniSpringFeatureTests {
         assertAutowired(userService, appInfoService, userRepository);
         assertValue(appInfoService);
         assertGetBean(userRepository, namedRepository);
+        assertScope(context, userService);
         assertBusinessMethod(userService);
+    }
+
+    /**
+     * 验证 singleton 和 prototype scope。
+     *
+     * @param context mini-spring 容器
+     * @param userService 已获取的单例 UserService
+     */
+    private static void assertScope(ApplicationContext context, UserService userService) {
+        UserService anotherUserService = context.getBean(UserService.class);
+        assertSame(userService, anotherUserService, "singleton bean should return same instance");
+
+        RequestIdGenerator first = context.getBean(RequestIdGenerator.class);
+        RequestIdGenerator second = context.getBean(RequestIdGenerator.class);
+        assertNotSame(first, second, "prototype bean should return new instance each time");
+        assertTrue(!first.getRequestId().equals(second.getRequestId()), "prototype bean should run initialization each time");
+        System.out.println("[test] @Scope singleton/prototype passed");
     }
 
     /**

@@ -12,6 +12,7 @@
 | `@ComponentScan` | 指定扫描包 |
 | `@Component` | 标记 Bean 类 |
 | 单例 Bean | 容器启动时创建所有 Bean |
+| `@Scope` | 支持 `singleton` 和 `prototype` |
 | `@Autowired` | 字段依赖注入 |
 | `@Value` | 从 `application.properties` 注入配置 |
 | `@PostConstruct` | 属性注入完成后执行初始化方法 |
@@ -46,6 +47,13 @@
 [test] @ComponentScan scanned test package
 [test] @Component registered beans
 [test] getBean(String), getBean(String, Class), getBean(Class) passed
+[test] BeanPostProcessor before: requestIdGenerator
+[test] RequestIdGenerator @PostConstruct, requestId=...
+[test] BeanPostProcessor after: requestIdGenerator
+[test] BeanPostProcessor before: requestIdGenerator
+[test] RequestIdGenerator @PostConstruct, requestId=...
+[test] BeanPostProcessor after: requestIdGenerator
+[test] @Scope singleton/prototype passed
 [test] Hello user-1001 from mini-spring 1.0.0
 ```
 
@@ -108,6 +116,7 @@ mini-spring/src/main/java/com/example/minispring/test
 | `repository/MemoryUserRepository.java` | `@Component("userRepository")` 自定义 Bean 名称 |
 | `service/AppInfoService.java` | `@Component`、`@Value`、`@PostConstruct` |
 | `service/UserService.java` | `@Component`、`@Autowired`、`@PostConstruct` |
+| `service/RequestIdGenerator.java` | `@Scope("prototype")` |
 | `processor/LifecycleTraceBeanPostProcessor.java` | `BeanPostProcessor` |
 | `helpers/MiniSpringFeatureTests.java` | 覆盖所有已实现功能的测试逻辑 |
 | `helpers/TestAssertions.java` | 简单断言方法 |
@@ -115,7 +124,6 @@ mini-spring/src/main/java/com/example/minispring/test
 
 ## 当前简化点
 
-- 只支持 singleton
 - 只支持字段注入
 - 只扫描文件系统 class，不扫描 jar
 - 不支持循环依赖

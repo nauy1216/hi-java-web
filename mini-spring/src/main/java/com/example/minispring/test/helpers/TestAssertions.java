@@ -38,6 +38,19 @@ public final class TestAssertions {
     }
 
     /**
+     * 断言两个对象不是同一个实例。
+     *
+     * @param unexpected 不期望的实例
+     * @param actual 实际实例
+     * @param message 失败信息
+     */
+    public static void assertNotSame(Object unexpected, Object actual, String message) {
+        if (unexpected == actual) {
+            throw new IllegalStateException(message);
+        }
+    }
+
+    /**
      * 断言两个字符串相等。
      *
      * @param expected 期望值
