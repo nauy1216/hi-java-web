@@ -74,9 +74,9 @@ public final class HandlerMethod {
      *
      * @return 方法返回值
      */
-    public Object invoke() {
+    public Object invoke(Object... args) {
         try {
-            return method.invoke(bean);
+            return method.invoke(bean, args);
         } catch (IllegalAccessException ex) {
             throw new IllegalStateException("Cannot access handler method: " + method, ex);
         } catch (InvocationTargetException ex) {

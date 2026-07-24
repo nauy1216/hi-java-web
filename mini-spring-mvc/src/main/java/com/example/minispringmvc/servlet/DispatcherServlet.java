@@ -3,7 +3,9 @@ package com.example.minispringmvc.servlet;
 import com.example.minispring.annotation.ComponentScan;
 import com.example.minispring.context.AnnotationConfigApplicationContext;
 import com.example.minispring.context.ApplicationContext;
+import com.example.minispring.context.env.ConversionService;
 import com.example.minispringmvc.annotation.RequestMethod;
+import com.example.minispringmvc.exception.BadRequestException;
 import com.example.minispringmvc.exception.HttpRequestMethodNotSupportedException;
 import com.example.minispringmvc.exception.NoHandlerFoundException;
 import com.example.minispringmvc.handler.HandlerAdapter;
@@ -31,7 +33,7 @@ import java.nio.charset.StandardCharsets;
  *   <li>启动 mini-spring 容器</li>
  *   <li>扫描 Controller 映射</li>
  *   <li>支持 GET / POST 分发</li>
- *   <li>支持无参数 Controller 方法</li>
+ *   <li>支持 {@code @RequestParam} 参数绑定</li>
  *   <li>支持 {@code @ResponseBody} 字符串响应</li>
  * </ol>
  */
@@ -67,7 +69,7 @@ public class DispatcherServlet extends HttpServlet {
         this.applicationContext = new AnnotationConfigApplicationContext(configClass);
         this.ownsApplicationContext = true;
         this.handlerMapping = new SimpleHandlerMapping(applicationContext, basePackage);
-        this.handlerAdapter = new HandlerAdapter();
+        this.handlerAdapter = new HandlerAdapter(applicationContext.getBean(ConversionService.class));
     }
 
     /**
@@ -82,7 +84,7 @@ public class DispatcherServlet extends HttpServlet {
         this.applicationContext = applicationContext;
         this.ownsApplicationContext = false;
         this.handlerMapping = new SimpleHandlerMapping(applicationContext, basePackage);
-        this.handlerAdapter = new HandlerAdapter();
+        this.handlerAdapter = new HandlerAdapter(applicationContext.getBean(ConversionService.class));
     }
 
     /**
@@ -108,6 +110,8 @@ public class DispatcherServlet extends HttpServlet {
             writeError(response, HttpServletResponse.SC_NOT_FOUND, ex.getMessage());
         } catch (HttpRequestMethodNotSupportedException ex) {
             writeError(response, HttpServletResponse.SC_METHOD_NOT_ALLOWED, ex.getMessage());
+        } catch (BadRequestException ex) {
+            writeError(response, HttpServletResponse.SC_BAD_REQUEST, ex.getMessage());
         } catch (Exception ex) {
             writeError(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, ex.getMessage());
         }

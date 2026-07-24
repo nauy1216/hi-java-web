@@ -87,23 +87,23 @@ public String list(@RequestParam("name") String name) {
 
 需要实现：
 
-- [ ] `@RequestParam`
+- [x] `@RequestParam`
   - 指定请求参数名。
   - 支持 `required`。
   - 支持 `defaultValue`。
 
-- [ ] `MethodArgumentResolver`
+- [x] `MethodArgumentResolver`
   - 判断某个方法参数是否支持解析。
   - 从 `HttpServletRequest` 中读取值。
   - 转换成目标 Java 类型。
 
-- [ ] 集成 `mini-spring` 的 `ConversionService`
+- [x] 集成 `mini-spring` 的 `ConversionService`
   - `String -> Integer`
   - `String -> Long`
   - `String -> Boolean`
   - `String -> Double`
 
-- [ ] 基础 Servlet 对象注入
+- [x] 基础 Servlet 对象注入
   - Controller 方法参数支持 `HttpServletRequest`。
   - Controller 方法参数支持 `HttpServletResponse`。
 
