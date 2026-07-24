@@ -32,7 +32,7 @@ class RequestParamMethodArgumentResolverTest {
     @Test
     void shouldResolveAndConvertRequestParam() throws NoSuchMethodException {
         Object value = resolver.resolveArgument(parameter("withInteger", 0),
-                MockHttpServletRequestFactory.get(Map.of("age", "18")), null);
+                null, MockHttpServletRequestFactory.get(Map.of("age", "18")), null);
 
         assertEquals(18, value);
     }
@@ -45,7 +45,7 @@ class RequestParamMethodArgumentResolverTest {
     @Test
     void shouldUseDefaultValue() throws NoSuchMethodException {
         Object value = resolver.resolveArgument(parameter("withDefaultValue", 0),
-                MockHttpServletRequestFactory.get(Map.of()), null);
+                null, MockHttpServletRequestFactory.get(Map.of()), null);
 
         assertEquals(1, value);
     }
@@ -58,7 +58,7 @@ class RequestParamMethodArgumentResolverTest {
     @Test
     void shouldReturnNullForOptionalMissingParam() throws NoSuchMethodException {
         Object value = resolver.resolveArgument(parameter("withOptional", 0),
-                MockHttpServletRequestFactory.get(Map.of()), null);
+                null, MockHttpServletRequestFactory.get(Map.of()), null);
 
         assertNull(value);
     }
@@ -71,7 +71,7 @@ class RequestParamMethodArgumentResolverTest {
     @Test
     void shouldRejectMissingRequiredParam() throws NoSuchMethodException {
         assertThrows(BadRequestException.class, () -> resolver.resolveArgument(parameter("withInteger", 0),
-                MockHttpServletRequestFactory.get(Map.of()), null));
+                null, MockHttpServletRequestFactory.get(Map.of()), null));
     }
 
     /**

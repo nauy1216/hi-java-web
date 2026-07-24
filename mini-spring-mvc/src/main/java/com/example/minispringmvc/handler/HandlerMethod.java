@@ -4,6 +4,9 @@ import com.example.minispringmvc.annotation.ResponseBody;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Controller 方法描述对象。
@@ -15,6 +18,7 @@ public final class HandlerMethod {
     private final Object bean;
     private final Class<?> beanType;
     private final Method method;
+    private final Map<String, String> pathVariables;
 
     /**
      * 创建 Controller 方法描述。
@@ -24,9 +28,22 @@ public final class HandlerMethod {
      * @param method 处理请求的方法
      */
     public HandlerMethod(Object bean, Class<?> beanType, Method method) {
+        this(bean, beanType, method, Collections.emptyMap());
+    }
+
+    /**
+     * 创建带路径变量的 Controller 方法描述。
+     *
+     * @param bean Controller Bean 实例
+     * @param beanType Controller 原始类型
+     * @param method 处理请求的方法
+     * @param pathVariables 当前请求匹配出来的路径变量
+     */
+    public HandlerMethod(Object bean, Class<?> beanType, Method method, Map<String, String> pathVariables) {
         this.bean = bean;
         this.beanType = beanType;
         this.method = method;
+        this.pathVariables = Collections.unmodifiableMap(new LinkedHashMap<>(pathVariables));
         this.method.setAccessible(true);
     }
 
@@ -55,6 +72,29 @@ public final class HandlerMethod {
      */
     public Method getMethod() {
         return method;
+    }
+
+    /**
+     * 获取当前请求的路径变量。
+     *
+     * @param name 变量名
+     * @return 变量值，找不到返回 null
+     */
+    public String getPathVariable(String name) {
+        return pathVariables.get(name);
+    }
+
+    /**
+     * 基于同一个 Controller 方法创建一个带路径变量的新 HandlerMethod。
+     *
+     * <p>HandlerMapping 注册阶段保存的是模板方法，例如 {@code /students/{id}}。
+     * 每次真实请求进来时匹配出来的 id 都可能不同，所以需要复制一个带本次变量值的对象。</p>
+     *
+     * @param variables 当前请求匹配出的路径变量
+     * @return 新 HandlerMethod
+     */
+    public HandlerMethod withPathVariables(Map<String, String> variables) {
+        return new HandlerMethod(bean, beanType, method, variables);
     }
 
     /**

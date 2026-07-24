@@ -1,5 +1,7 @@
 package com.example.minispringmvc.binding;
 
+import com.example.minispringmvc.handler.HandlerMethod;
+
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.lang.reflect.Parameter;
@@ -23,11 +25,13 @@ public interface MethodArgumentResolver {
      * 解析参数值。
      *
      * @param parameter Controller 方法参数
+     * @param handlerMethod 当前处理方法，路径变量等请求级元数据会放在这里
      * @param request HTTP 请求
      * @param response HTTP 响应
      * @return 参数值
      */
     Object resolveArgument(Parameter parameter,
+                           HandlerMethod handlerMethod,
                            HttpServletRequest request,
                            HttpServletResponse response);
 }

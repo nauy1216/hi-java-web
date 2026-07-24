@@ -113,20 +113,20 @@ public String list(@RequestParam("name") String name) {
 
 建议接口：
 
-- [ ] `GET /students`
+- [x] `GET /students`
   - 查询学生列表。
   - 通过 Service 调用 Repository。
-  - Repository 使用原生 JDBC 查询 `student` 表。
+  - 示例测试中先使用内存 Repository 模拟 `student` 表；后续可替换成原生 JDBC 查询。
 
-- [ ] `GET /students?id=1`
+- [x] `GET /students?id=1`
   - 根据 ID 查询单个学生。
 
-- [ ] `GET /teachers`
+- [x] `GET /teachers`
   - 查询老师列表。
   - 通过 Service 调用 Repository。
-  - Repository 使用原生 JDBC 查询 `teacher` 表。
+  - 示例测试中先使用内存 Repository 模拟 `teacher` 表；后续可替换成原生 JDBC 查询。
 
-- [ ] `GET /teachers?id=1`
+- [x] `GET /teachers?id=1`
   - 根据 ID 查询单个老师。
 
 注意：
@@ -139,17 +139,17 @@ public String list(@RequestParam("name") String name) {
 
 目标：让使用体验更接近 Spring MVC。
 
-- [ ] `@GetMapping`
+- [x] `@GetMapping`
   - 等价于 `@RequestMapping(method = RequestMethod.GET)`。
 
-- [ ] `@PostMapping`
+- [x] `@PostMapping`
   - 等价于 `@RequestMapping(method = RequestMethod.POST)`。
 
-- [ ] `@PathVariable`
+- [x] `@PathVariable`
   - 支持 `/students/{id}` 这类路径变量。
   - `GET /students/1` 可以绑定到 `@PathVariable("id") Integer id`。
 
-- [ ] `@RequestBody`
+- [x] `@RequestBody`
   - 简化版只支持读取原始 JSON 字符串。
   - 暂不引入第三方 JSON 库。
   - 后续如需对象绑定，再自己实现简单解析或单独说明限制。

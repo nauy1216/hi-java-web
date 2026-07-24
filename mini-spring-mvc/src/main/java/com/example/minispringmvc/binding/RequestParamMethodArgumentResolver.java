@@ -3,6 +3,7 @@ package com.example.minispringmvc.binding;
 import com.example.minispring.context.env.ConversionService;
 import com.example.minispringmvc.annotation.RequestParam;
 import com.example.minispringmvc.exception.BadRequestException;
+import com.example.minispringmvc.handler.HandlerMethod;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -47,6 +48,7 @@ public class RequestParamMethodArgumentResolver implements MethodArgumentResolve
      */
     @Override
     public Object resolveArgument(Parameter parameter,
+                                  HandlerMethod handlerMethod,
                                   HttpServletRequest request,
                                   HttpServletResponse response) {
         RequestParam requestParam = parameter.getAnnotation(RequestParam.class);

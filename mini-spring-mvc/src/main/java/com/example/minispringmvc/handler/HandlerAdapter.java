@@ -3,6 +3,8 @@ package com.example.minispringmvc.handler;
 import com.example.minispring.context.env.ConversionService;
 import com.example.minispring.context.env.DefaultConversionService;
 import com.example.minispringmvc.binding.MethodArgumentResolver;
+import com.example.minispringmvc.binding.PathVariableMethodArgumentResolver;
+import com.example.minispringmvc.binding.RequestBodyMethodArgumentResolver;
 import com.example.minispringmvc.binding.RequestParamMethodArgumentResolver;
 import com.example.minispringmvc.binding.ServletRequestResponseMethodArgumentResolver;
 
@@ -39,7 +41,9 @@ public class HandlerAdapter {
      */
     public HandlerAdapter(ConversionService conversionService) {
         argumentResolvers.add(new ServletRequestResponseMethodArgumentResolver());
+        argumentResolvers.add(new PathVariableMethodArgumentResolver(conversionService));
         argumentResolvers.add(new RequestParamMethodArgumentResolver(conversionService));
+        argumentResolvers.add(new RequestBodyMethodArgumentResolver());
     }
 
     /**
@@ -74,7 +78,7 @@ public class HandlerAdapter {
         Parameter[] parameters = handlerMethod.getMethod().getParameters();
         Object[] args = new Object[parameters.length];
         for (int i = 0; i < parameters.length; i++) {
-            args[i] = resolveArgument(parameters[i], request, response);
+            args[i] = resolveArgument(parameters[i], handlerMethod, request, response);
         }
         return args;
     }
@@ -83,16 +87,18 @@ public class HandlerAdapter {
      * 解析单个方法参数。
      *
      * @param parameter 方法参数
+     * @param handlerMethod 当前处理方法
      * @param request HTTP 请求
      * @param response HTTP 响应
      * @return 参数值
      */
     private Object resolveArgument(Parameter parameter,
+                                   HandlerMethod handlerMethod,
                                    HttpServletRequest request,
                                    HttpServletResponse response) {
         for (MethodArgumentResolver resolver : argumentResolvers) {
             if (resolver.supportsParameter(parameter)) {
-                return resolver.resolveArgument(parameter, request, response);
+                return resolver.resolveArgument(parameter, handlerMethod, request, response);
             }
         }
         throw new IllegalStateException("No MethodArgumentResolver for parameter: " + parameter);

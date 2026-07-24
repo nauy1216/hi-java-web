@@ -1,5 +1,7 @@
 package com.example.minispringmvc.binding;
 
+import com.example.minispringmvc.handler.HandlerMethod;
+
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.lang.reflect.Parameter;
@@ -34,6 +36,7 @@ public class ServletRequestResponseMethodArgumentResolver implements MethodArgum
      */
     @Override
     public Object resolveArgument(Parameter parameter,
+                                  HandlerMethod handlerMethod,
                                   HttpServletRequest request,
                                   HttpServletResponse response) {
         Class<?> parameterType = parameter.getType();

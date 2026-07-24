@@ -43,7 +43,7 @@ class ServletRequestResponseMethodArgumentResolverTest {
         HttpServletRequest request = org.junit.jupiter.api.Assertions.assertDoesNotThrow(() ->
                 com.example.minispringmvc.test.fixture.MockHttpServletRequestFactory.get(java.util.Map.of()));
 
-        Object value = resolver.resolveArgument(parameter, request, null);
+        Object value = resolver.resolveArgument(parameter, null, request, null);
 
         assertSame(request, value);
     }

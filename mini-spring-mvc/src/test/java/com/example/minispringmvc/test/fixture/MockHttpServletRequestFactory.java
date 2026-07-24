@@ -1,6 +1,8 @@
 package com.example.minispringmvc.test.fixture;
 
 import javax.servlet.http.HttpServletRequest;
+import java.io.BufferedReader;
+import java.io.StringReader;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -26,7 +28,18 @@ public final class MockHttpServletRequestFactory {
      * @return request 代理对象
      */
     public static HttpServletRequest get(Map<String, String> parameters) {
-        return create("GET", parameters);
+        return create("GET", parameters, "");
+    }
+
+    /**
+     * 创建 POST 请求。
+     *
+     * @param parameters 请求参数
+     * @param body 请求体
+     * @return request 代理对象
+     */
+    public static HttpServletRequest post(Map<String, String> parameters, String body) {
+        return create("POST", parameters, body);
     }
 
     /**
@@ -36,8 +49,8 @@ public final class MockHttpServletRequestFactory {
      * @param parameters 请求参数
      * @return request 代理对象
      */
-    private static HttpServletRequest create(String httpMethod, Map<String, String> parameters) {
-        InvocationHandler handler = new RequestInvocationHandler(httpMethod, parameters);
+    private static HttpServletRequest create(String httpMethod, Map<String, String> parameters, String body) {
+        InvocationHandler handler = new RequestInvocationHandler(httpMethod, parameters, body);
         return (HttpServletRequest) Proxy.newProxyInstance(
                 MockHttpServletRequestFactory.class.getClassLoader(),
                 new Class<?>[]{HttpServletRequest.class},
@@ -50,6 +63,7 @@ public final class MockHttpServletRequestFactory {
     private static final class RequestInvocationHandler implements InvocationHandler {
         private final String httpMethod;
         private final Map<String, String> parameters;
+        private final String body;
 
         /**
          * 创建调用处理器。
@@ -57,9 +71,10 @@ public final class MockHttpServletRequestFactory {
          * @param httpMethod HTTP 方法
          * @param parameters 请求参数
          */
-        private RequestInvocationHandler(String httpMethod, Map<String, String> parameters) {
+        private RequestInvocationHandler(String httpMethod, Map<String, String> parameters, String body) {
             this.httpMethod = httpMethod;
             this.parameters = parameters;
+            this.body = body;
         }
 
         /**
@@ -77,6 +92,9 @@ public final class MockHttpServletRequestFactory {
             }
             if ("getParameter".equals(method.getName())) {
                 return parameters.get((String) args[0]);
+            }
+            if ("getReader".equals(method.getName())) {
+                return new BufferedReader(new StringReader(body));
             }
             if ("toString".equals(method.getName())) {
                 return "MockHttpServletRequest";
