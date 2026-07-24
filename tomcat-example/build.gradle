@@ -1,0 +1,35 @@
+plugins {
+    // war 插件用于生成标准 Web Application Archive，可部署到原生 Tomcat。
+    id 'war'
+}
+
+repositories {
+    // Servlet API 和 MySQL 驱动从 Maven Central 获取。
+    mavenCentral()
+}
+
+dependencies {
+    // 原生 Tomcat 9 使用 javax.servlet.* API。
+    // providedCompile 表示：编译时需要，打 war 时不放进 WEB-INF/lib，因为 Tomcat 自己会提供 Servlet API。
+    providedCompile 'javax.servlet:javax.servlet-api:4.0.1'
+
+    // 代码里只使用 java.sql 原生 JDBC API；这个依赖提供 MySQL 5.6 可用的 JDBC 驱动实现。
+    // runtimeOnly 会被 war 插件放入 WEB-INF/lib，部署到 Tomcat 后应用才能连接 MySQL。
+    runtimeOnly 'mysql:mysql-connector-java:5.1.49'
+}
+
+java {
+    // 使用 JDK 17，和当前工作区保持一致。
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // 源码包含中文注释，统一使用 UTF-8。
+    options.encoding = 'UTF-8'
+}
+
+war {
+    // 生成 tomcat-example.war，部署后默认访问路径通常是 /tomcat-example。
+    archiveFileName = 'tomcat-example.war'
+}
