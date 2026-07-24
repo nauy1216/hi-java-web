@@ -4,6 +4,8 @@ import com.example.minispring.annotation.Autowired;
 import com.example.minispring.annotation.Component;
 import com.example.minispring.annotation.ComponentScan;
 import com.example.minispring.annotation.PostConstruct;
+import com.example.minispring.annotation.Primary;
+import com.example.minispring.annotation.Qualifier;
 import com.example.minispring.annotation.Scope;
 import com.example.minispring.annotation.Value;
 import com.example.minispring.beans.BeanDefinition;
@@ -13,6 +15,7 @@ import com.example.minispring.beans.factory.config.BeanPostProcessor;
 import com.example.minispring.util.ClassScanner;
 import com.example.minispring.util.PropertyResolver;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -110,30 +113,8 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      */
     @Override
     public <T> T getBean(Class<T> type) {
-        String matchedName = null;
-        Object matchedBean = null;
-        BeanDefinition matchedDefinition = null;
-
-        for (BeanDefinition beanDefinition : beanDefinitions.values()) {
-            if (type.isAssignableFrom(beanDefinition.getBeanClass())) {
-                if (matchedDefinition != null) {
-                    throw new BeansException("More than one bean of type " + type.getName()
-                            + ": " + matchedName + ", " + beanDefinition.getBeanName());
-                }
-                matchedName = beanDefinition.getBeanName();
-                matchedDefinition = beanDefinition;
-            }
-        }
-
-        if (matchedDefinition == null) {
-            throw new BeansException("No bean of type " + type.getName());
-        }
-
-        if (matchedDefinition.isPrototype()) {
-            matchedBean = createAndInitializeBean(matchedDefinition);
-        } else {
-            matchedBean = getOrCreateSingleton(matchedDefinition);
-        }
+        BeanDefinition matchedDefinition = resolveBeanDefinitionByType(type);
+        Object matchedBean = getBean(matchedDefinition.getBeanName());
         return type.cast(matchedBean);
     }
 
@@ -166,7 +147,8 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
 
             String beanName = resolveBeanName(candidate, component);
             String scope = resolveScope(candidate);
-            beanDefinitions.put(beanName, new BeanDefinition(beanName, candidate, scope));
+            boolean primary = candidate.isAnnotationPresent(Primary.class);
+            beanDefinitions.put(beanName, new BeanDefinition(beanName, candidate, scope, primary));
         }
     }
 
@@ -318,9 +300,11 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      */
     private Object[] resolveConstructorArguments(Constructor<?> constructor) {
         Class<?>[] parameterTypes = constructor.getParameterTypes();
+        Annotation[][] parameterAnnotations = constructor.getParameterAnnotations();
         Object[] args = new Object[parameterTypes.length];
         for (int i = 0; i < parameterTypes.length; i++) {
-            args[i] = getBean(parameterTypes[i]);
+            Qualifier qualifier = findQualifier(parameterAnnotations[i]);
+            args[i] = resolveDependency(parameterTypes[i], qualifier);
         }
         return args;
     }
@@ -365,8 +349,102 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
             return;
         }
 
-        Object dependency = getBean(field.getType());
+        Qualifier qualifier = field.getAnnotation(Qualifier.class);
+        Object dependency = resolveDependency(field.getType(), qualifier);
         setField(bean, field, dependency);
+    }
+
+    /**
+     * 解析一个依赖对象。
+     *
+     * <p>这是 {@code @Qualifier} 和 {@code @Primary} 的核心入口：</p>
+     *
+     * <ol>
+     *   <li>如果注入点写了 {@code @Qualifier("beanName")}，按 Bean 名称查找</li>
+     *   <li>如果没有写 {@code @Qualifier}，按类型查找；多个候选时再看 {@code @Primary}</li>
+     * </ol>
+     *
+     * @param dependencyType 依赖类型
+     * @param qualifier 注入点上的 Qualifier，可能为空
+     * @return 解析出来的依赖 Bean
+     */
+    private Object resolveDependency(Class<?> dependencyType, Qualifier qualifier) {
+        if (qualifier != null) {
+            return getBean(qualifier.value(), dependencyType);
+        }
+        return getBean(dependencyType);
+    }
+
+    /**
+     * 按类型查找 BeanDefinition。
+     *
+     * <p>如果只有一个候选 Bean，直接返回它；如果有多个候选 Bean，则要求其中只能有一个
+     * 被 {@code @Primary} 标记。这个规则模拟了 Spring 里最常见的依赖选择逻辑。</p>
+     *
+     * @param type 需要查找的类型
+     * @return 匹配到的 BeanDefinition
+     */
+    private BeanDefinition resolveBeanDefinitionByType(Class<?> type) {
+        List<BeanDefinition> candidates = new ArrayList<>();
+        for (BeanDefinition beanDefinition : beanDefinitions.values()) {
+            if (type.isAssignableFrom(beanDefinition.getBeanClass())) {
+                candidates.add(beanDefinition);
+            }
+        }
+
+        if (candidates.isEmpty()) {
+            throw new BeansException("No bean of type " + type.getName());
+        }
+        if (candidates.size() == 1) {
+            return candidates.get(0);
+        }
+
+        List<BeanDefinition> primaryCandidates = new ArrayList<>();
+        for (BeanDefinition candidate : candidates) {
+            if (candidate.isPrimary()) {
+                primaryCandidates.add(candidate);
+            }
+        }
+
+        if (primaryCandidates.size() == 1) {
+            return primaryCandidates.get(0);
+        }
+        if (primaryCandidates.size() > 1) {
+            throw new BeansException("More than one primary bean of type " + type.getName()
+                    + ": " + joinBeanNames(primaryCandidates));
+        }
+
+        throw new BeansException("More than one bean of type " + type.getName()
+                + ", please use @Qualifier or mark one bean as @Primary: " + joinBeanNames(candidates));
+    }
+
+    /**
+     * 从构造器参数注解数组中查找 {@code @Qualifier}。
+     *
+     * @param annotations 单个构造器参数上的全部注解
+     * @return 找到返回 Qualifier，否则返回 null
+     */
+    private Qualifier findQualifier(Annotation[] annotations) {
+        for (Annotation annotation : annotations) {
+            if (annotation instanceof Qualifier) {
+                return (Qualifier) annotation;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 拼接 Bean 名称，便于异常信息告诉用户当前到底匹配到了哪些 Bean。
+     *
+     * @param definitions BeanDefinition 列表
+     * @return 逗号分隔的 Bean 名称
+     */
+    private String joinBeanNames(List<BeanDefinition> definitions) {
+        List<String> beanNames = new ArrayList<>();
+        for (BeanDefinition definition : definitions) {
+            beanNames.add(definition.getBeanName());
+        }
+        return String.join(", ", beanNames);
     }
 
     /**

@@ -4,6 +4,7 @@ import com.example.minispring.context.ApplicationContext;
 import com.example.minispring.test.processor.LifecycleTraceBeanPostProcessor;
 import com.example.minispring.test.repository.UserRepository;
 import com.example.minispring.test.service.AppInfoService;
+import com.example.minispring.test.service.QualifiedUserService;
 import com.example.minispring.test.service.RequestIdGenerator;
 import com.example.minispring.test.service.UserService;
 
@@ -34,6 +35,7 @@ public final class MiniSpringFeatureTests {
         AppInfoService appInfoService = context.getBean("appInfoService", AppInfoService.class);
         UserRepository userRepository = context.getBean(UserRepository.class);
         UserRepository namedRepository = context.getBean("userRepository", UserRepository.class);
+        QualifiedUserService qualifiedUserService = context.getBean(QualifiedUserService.class);
         LifecycleTraceBeanPostProcessor processor = context.getBean(LifecycleTraceBeanPostProcessor.class);
 
         assertBeanPostProcessor(processor);
@@ -42,6 +44,7 @@ public final class MiniSpringFeatureTests {
         assertAutowired(userService, appInfoService);
         assertValue(appInfoService);
         assertGetBean(userRepository, namedRepository);
+        assertQualifier(qualifiedUserService);
         assertScope(context, userService);
         assertBusinessMethod(userService);
     }
@@ -131,7 +134,19 @@ public final class MiniSpringFeatureTests {
         assertSame(userRepository, namedRepository, "getBean(Class) and getBean(String, Class) should return same repository");
         System.out.println("[test] @ComponentScan scanned test package");
         System.out.println("[test] @Component registered beans");
+        System.out.println("[test] @Primary selected default dependency");
         System.out.println("[test] getBean(String), getBean(String, Class), getBean(Class) passed");
+    }
+
+    /**
+     * 验证 {@code @Qualifier} 可以在多个同类型 Bean 中指定依赖。
+     *
+     * @param qualifiedUserService 使用 @Qualifier 指定仓储的 Service
+     */
+    private static void assertQualifier(QualifiedUserService qualifiedUserService) {
+        String message = qualifiedUserService.hello(1001L);
+        assertEquals("Qualified hello mysql-user-1001", message, "@Qualifier should inject mysqlUserRepository");
+        System.out.println("[test] @Qualifier selected named dependency");
     }
 
     /**

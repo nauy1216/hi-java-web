@@ -8,13 +8,15 @@
 | --- | --- |
 | `ApplicationContext` | 容器入口 |
 | `AnnotationConfigApplicationContext` | 基于注解配置启动容器 |
-| `BeanDefinition` | 保存 Bean 名称和 Class |
+| `BeanDefinition` | 保存 Bean 名称、Class、scope 和 primary 标记 |
 | `@ComponentScan` | 指定扫描包 |
 | `@Component` | 标记 Bean 类 |
 | 单例 Bean | 容器启动时创建所有 Bean |
 | `@Scope` | 支持 `singleton` 和 `prototype` |
 | 构造器注入 | 单构造器参数按类型注入 |
 | `@Autowired` | 字段依赖注入 |
+| `@Qualifier` | 同类型多个 Bean 时，按 Bean 名称指定注入对象 |
+| `@Primary` | 同类型多个 Bean 时，指定默认优先 Bean |
 | `@Value` | 从 `application.properties` 注入配置 |
 | `@PostConstruct` | 属性注入完成后执行初始化方法 |
 | `BeanPostProcessor` | Bean 初始化前后扩展点 |
@@ -33,6 +35,8 @@
 预期输出：
 
 ```text
+[test] BeanPostProcessor before: mysqlUserRepository
+[test] BeanPostProcessor after: mysqlUserRepository
 [test] BeanPostProcessor before: userRepository
 [test] BeanPostProcessor after: userRepository
 [test] BeanPostProcessor before: userService
@@ -41,6 +45,8 @@
 [test] BeanPostProcessor before: appInfoService
 [test] AppInfoService @PostConstruct, appName=mini-spring, appVersion=1.0.0
 [test] BeanPostProcessor after: appInfoService
+[test] BeanPostProcessor before: qualifiedUserService
+[test] BeanPostProcessor after: qualifiedUserService
 [test] BeanPostProcessor before/after executed
 [test] @PostConstruct executed
 [test] constructor injection injected dependencies
@@ -48,7 +54,9 @@
 [test] @Value injected configuration values
 [test] @ComponentScan scanned test package
 [test] @Component registered beans
+[test] @Primary selected default dependency
 [test] getBean(String), getBean(String, Class), getBean(Class) passed
+[test] @Qualifier selected named dependency
 [test] BeanPostProcessor before: requestIdGenerator
 [test] RequestIdGenerator @PostConstruct, requestId=...
 [test] BeanPostProcessor after: requestIdGenerator
@@ -98,6 +106,28 @@ public class UserService {
 }
 ```
 
+多个实现时指定依赖：
+
+```java
+@Component("userRepository")
+@Primary
+public class MemoryUserRepository implements UserRepository {
+}
+
+@Component("mysqlUserRepository")
+public class MysqlUserRepository implements UserRepository {
+}
+
+@Component
+public class QualifiedUserService {
+    private final UserRepository userRepository;
+
+    public QualifiedUserService(@Qualifier("mysqlUserRepository") UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+}
+```
+
 启动：
 
 ```java
@@ -118,9 +148,11 @@ mini-spring/src/main/java/com/example/minispring/test
 | 文件 | 覆盖功能 |
 | --- | --- |
 | `config/AppConfig.java` | `@ComponentScan` |
-| `repository/MemoryUserRepository.java` | `@Component("userRepository")` 自定义 Bean 名称 |
+| `repository/MemoryUserRepository.java` | `@Component("userRepository")` 自定义 Bean 名称、`@Primary` |
+| `repository/MysqlUserRepository.java` | 第二个 `UserRepository` 实现，用于测试同类型多 Bean |
 | `service/AppInfoService.java` | `@Component`、`@Value`、`@PostConstruct` |
 | `service/UserService.java` | `@Component`、构造器注入、`@Autowired`、`@PostConstruct` |
+| `service/QualifiedUserService.java` | 构造器参数 `@Qualifier` |
 | `service/RequestIdGenerator.java` | `@Scope("prototype")` |
 | `processor/LifecycleTraceBeanPostProcessor.java` | `BeanPostProcessor` |
 | `helpers/MiniSpringFeatureTests.java` | 覆盖所有已实现功能的测试逻辑 |
@@ -129,7 +161,8 @@ mini-spring/src/main/java/com/example/minispring/test
 
 ## 当前简化点
 
-- 只支持字段注入
+- 构造器选择规则很简单：唯一构造器优先，否则使用无参构造器
+- `@Autowired` 只支持字段注入，不支持方法注入
 - 只扫描文件系统 class，不扫描 jar
 - 不支持循环依赖
 - 不支持 AOP
