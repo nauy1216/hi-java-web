@@ -17,6 +17,7 @@
 | `@Scope` | 支持 `singleton` 和 `prototype` |
 | 构造器注入 | 单构造器参数按类型注入 |
 | `@Autowired` | 字段依赖注入 |
+| 循环依赖 | 支持 singleton 字段注入循环依赖 |
 | `@Qualifier` | 同类型多个 Bean 时，按 Bean 名称指定注入对象 |
 | `@Primary` | 同类型多个 Bean 时，指定默认优先 Bean |
 | `@Value` | 通过 Environment 读取配置并注入字段 |
@@ -60,6 +61,8 @@
 [test] BeanPostProcessor before: userService
 [test] UserService @PostConstruct
 [test] BeanPostProcessor after: userService
+[test] BeanPostProcessor before: circularAService
+[test] BeanPostProcessor after: circularAService
 [test] BeanPostProcessor before: environmentDemoService
 [test] BeanPostProcessor after: environmentDemoService
 [test] BeanPostProcessor before: appInfoService
@@ -69,6 +72,8 @@
 [test] BeanPostProcessor after: defaultGreetingService
 [test] BeanPostProcessor before: qualifiedUserService
 [test] BeanPostProcessor after: qualifiedUserService
+[test] BeanPostProcessor before: circularBService
+[test] BeanPostProcessor after: circularBService
 [test] BeanPostProcessor before: userCreatedLogListener
 [test] BeanPostProcessor after: userCreatedLogListener
 [test] BeanPostProcessor before/after executed
@@ -89,6 +94,7 @@
 [test] UserRegistrationService register userId=2001
 [event] user created, userId=2001, username=event-user
 [test] ApplicationEvent publishEvent/ApplicationListener passed
+[test] circular dependency field injection passed
 [test] BeanPostProcessor before: requestIdGenerator
 [test] RequestIdGenerator @PostConstruct, requestId=...
 [test] BeanPostProcessor after: requestIdGenerator
@@ -212,6 +218,24 @@ public class EnvironmentDemoService {
 }
 ```
 
+字段注入循环依赖：
+
+```java
+@Component
+public class CircularAService {
+    @Autowired
+    private CircularBService circularBService;
+}
+
+@Component
+public class CircularBService {
+    @Autowired
+    private CircularAService circularAService;
+}
+```
+
+mini-spring 会在实例化 singleton 后先把“半成品 Bean”提前暴露出来，再执行字段注入，所以 A 和 B 可以互相注入。
+
 启动：
 
 ```java
@@ -304,6 +328,8 @@ mini-spring/src/main/java/com/example/minispring/test
 | `event/UserCreatedLogListener.java` | `ApplicationListener<UserCreatedEvent>` 泛型监听器 |
 | `service/AppInfoService.java` | `@Component`、`@Value`、`@PostConstruct` |
 | `service/AppMode.java` | enum 类型转换测试 |
+| `service/CircularAService.java` | 字段注入循环依赖 A |
+| `service/CircularBService.java` | 字段注入循环依赖 B |
 | `service/EnvironmentDemoService.java` | `Environment`、`ConversionService`、多类型 `@Value` 注入 |
 | `service/GreetingService.java` | AOP 用接口，演示 JDK 动态代理 |
 | `service/DefaultGreetingService.java` | `@Log` 方法级增强 |
@@ -330,6 +356,8 @@ mini-spring/src/main/java/com/example/minispring/test
 ## 当前简化点
 
 - 构造器选择规则很简单：唯一构造器优先，否则使用无参构造器
+- 循环依赖只支持 singleton 字段注入，不支持 prototype 循环依赖
+- 构造器循环依赖仍然会报错，因为对象还没创建出来，无法提前暴露
 - `@Autowired` 只支持字段注入，不支持方法注入
 - `@Configuration` 配置类暂时不会像真实 Spring 一样被 CGLIB 代理
 - `@Bean` 方法可以声明参数注入，但不要在方法里依赖尚未初始化完成的字段状态
@@ -341,4 +369,3 @@ mini-spring/src/main/java/com/example/minispring/test
 - Environment 当前支持 JVM 系统属性、环境变量和 `application.properties`，不支持 profile
 - ConversionService 当前内置常见类型和 enum 转换，暂不支持用户注册自定义 Converter
 - 只扫描文件系统 class，不扫描 jar
-- 不支持循环依赖

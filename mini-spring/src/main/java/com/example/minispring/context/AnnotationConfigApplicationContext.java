@@ -35,6 +35,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * 基于注解配置的 ApplicationContext。
@@ -56,6 +57,8 @@ import java.util.Set;
 public final class AnnotationConfigApplicationContext implements ApplicationContext {
     private final Map<String, BeanDefinition> beanDefinitions = new LinkedHashMap<>();
     private final Map<String, Object> singletonObjects = new LinkedHashMap<>();
+    private final Map<String, Object> earlySingletonObjects = new LinkedHashMap<>();
+    private final Map<String, Supplier<Object>> singletonFactories = new LinkedHashMap<>();
     private final List<BeanPostProcessor> beanPostProcessors = new ArrayList<>();
     private final Set<String> creatingBeans = new HashSet<>();
     private final ConversionService conversionService = new DefaultConversionService();
@@ -182,6 +185,8 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
         closed = true;
         destroySingletons();
         singletonObjects.clear();
+        earlySingletonObjects.clear();
+        singletonFactories.clear();
         beanPostProcessors.clear();
         creatingBeans.clear();
     }
@@ -298,7 +303,14 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      * 给所有 Bean 注入字段。
      */
     private void populateBeans() {
-        for (Object bean : singletonObjects.values()) {
+        for (BeanDefinition beanDefinition : beanDefinitions.values()) {
+            if (beanDefinition.isPrototype()) {
+                continue;
+            }
+            Object bean = getSingletonForLifecycle(beanDefinition.getBeanName());
+            if (bean == null) {
+                continue;
+            }
             injectFields(bean);
         }
     }
@@ -307,8 +319,15 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
      * 执行所有 Bean 的初始化方法。
      */
     private void initializeBeans() {
-        for (String beanName : List.copyOf(singletonObjects.keySet())) {
-            Object bean = singletonObjects.get(beanName);
+        for (BeanDefinition beanDefinition : beanDefinitions.values()) {
+            if (beanDefinition.isPrototype()) {
+                continue;
+            }
+            String beanName = beanDefinition.getBeanName();
+            Object bean = getSingletonForLifecycle(beanName);
+            if (bean == null) {
+                continue;
+            }
             if (bean instanceof BeanPostProcessor) {
                 continue;
             }
@@ -316,6 +335,8 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
             invokePostConstruct(bean);
             bean = applyBeanPostProcessorsAfterInitialization(bean, beanName);
             singletonObjects.put(beanName, bean);
+            earlySingletonObjects.remove(beanName);
+            singletonFactories.remove(beanName);
         }
     }
 
@@ -349,6 +370,19 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
             return existing;
         }
 
+        Object earlyReference = earlySingletonObjects.get(beanDefinition.getBeanName());
+        if (earlyReference != null) {
+            return earlyReference;
+        }
+
+        Supplier<Object> singletonFactory = singletonFactories.get(beanDefinition.getBeanName());
+        if (singletonFactory != null) {
+            Object bean = singletonFactory.get();
+            earlySingletonObjects.put(beanDefinition.getBeanName(), bean);
+            singletonFactories.remove(beanDefinition.getBeanName());
+            return bean;
+        }
+
         if (creatingBeans.contains(beanDefinition.getBeanName())) {
             throw new BeansException("Circular constructor dependency detected for bean "
                     + beanDefinition.getBeanName());
@@ -357,11 +391,30 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
         creatingBeans.add(beanDefinition.getBeanName());
         try {
             Object bean = createBean(beanDefinition);
-            singletonObjects.put(beanDefinition.getBeanName(), bean);
+            singletonFactories.put(beanDefinition.getBeanName(), () -> bean);
+            earlySingletonObjects.put(beanDefinition.getBeanName(), bean);
             return bean;
         } finally {
             creatingBeans.remove(beanDefinition.getBeanName());
         }
+    }
+
+    /**
+     * 获取生命周期阶段使用的 singleton Bean。
+     *
+     * <p>在 mini-spring 的启动过程中，singleton Bean 会先实例化成“半成品”，
+     * 放到 earlySingletonObjects。字段注入和初始化阶段都需要能拿到这个半成品对象。
+     * 初始化完成后，Bean 才会放入 singletonObjects。</p>
+     *
+     * @param beanName Bean 名称
+     * @return 生命周期阶段可用的 Bean
+     */
+    private Object getSingletonForLifecycle(String beanName) {
+        Object singleton = singletonObjects.get(beanName);
+        if (singleton != null) {
+            return singleton;
+        }
+        return earlySingletonObjects.get(beanName);
     }
 
     /**

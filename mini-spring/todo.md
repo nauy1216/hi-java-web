@@ -247,10 +247,13 @@ public class AppConfig {
 
 ### 15. 循环依赖
 
+状态：已实现。
+
 目标：
 
-- 理解 Spring 三级缓存思想
-- 支持简单 setter/field 注入循环依赖
+- [x] 理解 Spring 三级缓存思想
+- [x] 支持简单 setter/field 注入循环依赖
+- [x] 构造器循环依赖继续明确报错
 
 参考概念：
 

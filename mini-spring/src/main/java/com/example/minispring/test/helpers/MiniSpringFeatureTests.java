@@ -10,6 +10,8 @@ import com.example.minispring.test.processor.LifecycleTraceBeanPostProcessor;
 import com.example.minispring.test.repository.UserRepository;
 import com.example.minispring.test.service.AppInfoService;
 import com.example.minispring.test.service.AppMode;
+import com.example.minispring.test.service.CircularAService;
+import com.example.minispring.test.service.CircularBService;
 import com.example.minispring.test.service.EnvironmentDemoService;
 import com.example.minispring.test.service.GreetingService;
 import com.example.minispring.test.service.QualifiedUserService;
@@ -57,6 +59,8 @@ public final class MiniSpringFeatureTests {
         EnvironmentDemoService environmentDemoService = context.getBean(EnvironmentDemoService.class);
         Environment environment = context.getBean(Environment.class);
         ConversionService conversionService = context.getBean(ConversionService.class);
+        CircularAService circularAService = context.getBean(CircularAService.class);
+        CircularBService circularBService = context.getBean(CircularBService.class);
         LifecycleTraceBeanPostProcessor processor = context.getBean(LifecycleTraceBeanPostProcessor.class);
         LogAnnotationBeanPostProcessor logProcessor = context.getBean(LogAnnotationBeanPostProcessor.class);
 
@@ -71,6 +75,7 @@ public final class MiniSpringFeatureTests {
         assertConfigurationAndBean(externalMessageClient, namedExternalMessageClient);
         assertAop(greetingService, logProcessor);
         assertEvent(context, userRegistrationService, userCreatedLogListener);
+        assertCircularDependency(circularAService, circularBService);
         assertScope(context, userService);
         assertBusinessMethod(userService);
         assertCloseAndDisposableBean(context, resourceHolder);
@@ -270,6 +275,25 @@ public final class MiniSpringFeatureTests {
         assertEquals("event-user", userCreatedLogListener.getLastUsername(),
                 "ApplicationListener should receive username");
         System.out.println("[test] ApplicationEvent publishEvent/ApplicationListener passed");
+    }
+
+    /**
+     * 验证 singleton 字段注入循环依赖。
+     *
+     * <p>这里验证 A 里注入了 B，B 里又注入了同一个 A。
+     * 这类循环依赖可以通过提前暴露半成品 singleton Bean 解决。</p>
+     *
+     * @param circularAService 循环依赖 Bean A
+     * @param circularBService 循环依赖 Bean B
+     */
+    private static void assertCircularDependency(CircularAService circularAService, CircularBService circularBService) {
+        assertSame(circularBService, circularAService.getCircularBService(),
+                "CircularAService should inject CircularBService");
+        assertSame(circularAService, circularBService.getCircularAService(),
+                "CircularBService should inject CircularAService");
+        assertEquals("A->B->A", circularAService.callBThenBackToA(),
+                "Circular dependency should allow A -> B -> A call chain");
+        System.out.println("[test] circular dependency field injection passed");
     }
 
     /**
