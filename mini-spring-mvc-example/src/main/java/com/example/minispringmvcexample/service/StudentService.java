@@ -1,10 +1,14 @@
 package com.example.minispringmvcexample.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.example.minispring.annotation.Component;
 import com.example.minispringmvcexample.model.Student;
 import com.example.minispringmvcexample.model.StudentCreateRequest;
 import com.example.minispringmvcexample.repository.StudentRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -15,6 +19,9 @@ import java.util.List;
  */
 @Component
 public class StudentService {
+    private static final Logger log = LoggerFactory.getLogger(StudentService.class);
+    private static final ObjectMapper objectMapper = new ObjectMapper();
+
     private final StudentRepository studentRepository;
 
     /**
@@ -34,6 +41,7 @@ public class StudentService {
      * @return 学生列表
      */
     public List<Student> listStudents() {
+        log.info("List students");
         return studentRepository.findAll();
     }
 
@@ -44,6 +52,7 @@ public class StudentService {
      * @return 学生
      */
     public Student getStudent(Integer id) {
+        log.info("Get student by id={}", id);
         Student student = studentRepository.findById(id);
         if (student == null) {
             throw new IllegalArgumentException("Student not found: " + id);
@@ -59,48 +68,45 @@ public class StudentService {
      */
     public Student createStudent(String requestBody) {
         StudentCreateRequest request = parseCreateRequest(requestBody);
+        log.info("Create student name={}, age={}, className={}",
+                request.getName(), request.getAge(), request.getClassName());
         return studentRepository.save(request.getName(), request.getAge(), request.getClassName());
     }
 
     /**
      * 解析创建学生请求。
      *
-     * <p>为了不引入 JSON 库，这里使用一种非常简单的教学格式：
-     * {@code name=Jack&age=20&className=Class C}。
-     * 后续 mini-spring-mvc 支持对象绑定后，可以改成真正的 JSON 请求体。</p>
+     * <p>mini-spring-mvc 当前只负责把请求体作为原始字符串传进来；
+     * 示例项目使用 Jackson 解析 JSON。这个设计故意贴近真实开源项目：
+     * Web 框架负责请求分发，JSON 库负责 JSON 解析。</p>
      *
      * @param requestBody 原始请求体
      * @return 请求对象
      */
     private StudentCreateRequest parseCreateRequest(String requestBody) {
-        String name = null;
-        Integer age = null;
-        String className = null;
-
-        String[] pairs = requestBody == null ? new String[0] : requestBody.split("&");
-        for (String pair : pairs) {
-            String[] parts = pair.split("=", 2);
-            if (parts.length != 2) {
-                continue;
-            }
-            if ("name".equals(parts[0])) {
-                name = parts[1];
-            } else if ("age".equals(parts[0])) {
-                age = Integer.valueOf(parts[1]);
-            } else if ("className".equals(parts[0])) {
-                className = parts[1];
-            }
+        try {
+            StudentCreateRequest request = objectMapper.readValue(requestBody, StudentCreateRequest.class);
+            validateCreateRequest(request);
+            return request;
+        } catch (IOException ex) {
+            throw new IllegalArgumentException("Invalid JSON request body", ex);
         }
+    }
 
-        if (name == null || name.isBlank()) {
+    /**
+     * 校验创建学生请求。
+     *
+     * @param request 请求对象
+     */
+    private void validateCreateRequest(StudentCreateRequest request) {
+        if (request.getName() == null || request.getName().isBlank()) {
             throw new IllegalArgumentException("name is required");
         }
-        if (age == null) {
+        if (request.getAge() == null) {
             throw new IllegalArgumentException("age is required");
         }
-        if (className == null || className.isBlank()) {
+        if (request.getClassName() == null || request.getClassName().isBlank()) {
             throw new IllegalArgumentException("className is required");
         }
-        return new StudentCreateRequest(name, age, className);
     }
 }

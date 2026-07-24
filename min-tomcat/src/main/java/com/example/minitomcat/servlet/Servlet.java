@@ -6,8 +6,8 @@ import com.example.minitomcat.http.HttpResponse;
 /**
  * 简化版 Servlet 接口。
  *
- * <p>真实 Servlet API 来自 Jakarta/Java EE。本项目要求不使用第三方包，
- * 所以定义一个最小接口，只保留生命周期和处理请求的核心方法。</p>
+ * <p>真实 Servlet API 来自 Jakarta/Java EE。这里为了学习 Servlet 的核心思想，
+ * 定义一个最小接口，只保留生命周期和处理请求的核心方法。</p>
  */
 public interface Servlet {
     /**

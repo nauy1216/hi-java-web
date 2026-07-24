@@ -1,11 +1,14 @@
 package com.example.minispringmvcexample.model;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 /**
  * 创建学生请求模型。
  *
  * <p>当前 mini-spring-mvc 的 {@code @RequestBody} 只支持读取原始字符串，
  * 还不能自动把 JSON 转换成 Java 对象。因此 Controller 会接收原始 body，
- * Service 再用非常简单的规则解析这个请求对象。</p>
+ * Service 再使用 Jackson 把 JSON 解析成这个请求对象。</p>
  */
 public class StudentCreateRequest {
     private final String name;
@@ -19,7 +22,10 @@ public class StudentCreateRequest {
      * @param age 年龄
      * @param className 班级
      */
-    public StudentCreateRequest(String name, Integer age, String className) {
+    @JsonCreator
+    public StudentCreateRequest(@JsonProperty("name") String name,
+                                @JsonProperty("age") Integer age,
+                                @JsonProperty("className") String className) {
         this.name = name;
         this.age = age;
         this.className = className;

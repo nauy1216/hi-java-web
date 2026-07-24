@@ -151,8 +151,8 @@ public String list(@RequestParam("name") String name) {
 
 - [x] `@RequestBody`
   - 简化版只支持读取原始 JSON 字符串。
-  - 暂不引入第三方 JSON 库。
-  - 后续如需对象绑定，再自己实现简单解析或单独说明限制。
+  - JSON 响应序列化已经改为使用 Jackson。
+  - 后续如需把请求体自动绑定成对象，可以继续把 Jackson 整合到参数绑定阶段。
 
 ## 5. 响应处理
 

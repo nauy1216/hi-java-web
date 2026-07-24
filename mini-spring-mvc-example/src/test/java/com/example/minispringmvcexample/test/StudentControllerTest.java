@@ -53,7 +53,8 @@ class StudentControllerTest {
      */
     @Test
     void shouldCreateStudent() {
-        Object returnValue = invoke(RequestMethod.POST, "/api/students", "name=Jack&age=20&className=Class C");
+        Object returnValue = invoke(RequestMethod.POST, "/api/students",
+                "{\"name\":\"Jack\",\"age\":20,\"className\":\"Class C\"}");
 
         assertNotNull(returnValue);
         assertInstanceOf(ApiResponse.class, returnValue);

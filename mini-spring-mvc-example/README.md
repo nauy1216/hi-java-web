@@ -7,6 +7,12 @@
 - `mini-spring`：负责 IoC、Bean 创建、依赖注入。
 - `mini-spring-mvc`：负责 DispatcherServlet、Controller 映射、参数绑定、响应处理。
 
+为了让示例更接近真实开源项目，除了 Spring 本身不引入之外，本项目会使用常见开源库：
+
+- Jackson：解析 JSON 请求体。
+- SLF4J：日志门面。
+- Logback：日志实现。
+
 ## 项目结构
 
 ```text
@@ -65,15 +71,15 @@ POST /mini-spring-mvc-example/api/students
 
 请求体暂时使用简单格式：
 
-```text
-name=Jack&age=20&className=Class C
-```
-
-后续 mini-spring-mvc 支持 JSON 到对象的绑定后，可以改成标准 JSON：
-
 ```json
 {"name":"Jack","age":20,"className":"Class C"}
 ```
+
+说明：
+
+- 当前 `mini-spring-mvc` 的 `@RequestBody` 只负责读取原始 body 字符串。
+- 示例项目使用 Jackson 把 body 字符串解析成 `StudentCreateRequest`。
+- 后续如果 `mini-spring-mvc` 实现对象绑定，可以把 Jackson 整合进框架层。
 
 ## 构建
 
@@ -117,7 +123,7 @@ http://localhost:8080/mini-spring-mvc-example/api/health
 | `@GetMapping` | `com.example.minispringmvc.annotation.GetMapping` |
 | `@PostMapping` | `com.example.minispringmvc.annotation.PostMapping` |
 | `@PathVariable` | `com.example.minispringmvc.annotation.PathVariable` |
-| `@RequestBody` | 当前只支持原始字符串 |
+| `@RequestBody` | 当前框架只支持原始字符串，示例用 Jackson 手动解析 JSON |
 | `@ExceptionHandler` | 当前只支持 Controller 内部局部异常处理 |
 
 包名不同，但 API 名称和使用方式尽量贴近 Spring MVC，方便以后迁移认知。

@@ -1,6 +1,8 @@
 package com.example.minitomcat.http;
 
 import com.example.minitomcat.core.LifecycleBase;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -19,6 +21,8 @@ import java.util.concurrent.TimeUnit;
  * keep-alive、NIO、多种协议等复杂内容。</p>
  */
 public final class HttpConnector extends LifecycleBase implements Runnable {
+    private static final Logger log = LoggerFactory.getLogger(HttpConnector.class);
+
     private final int port;
 
     // Mapper 用来把请求路径映射到容器树中的 Wrapper(Servlet)。
@@ -75,7 +79,7 @@ public final class HttpConnector extends LifecycleBase implements Runnable {
         acceptorThread = new Thread(this, "min-tomcat-acceptor");
         acceptorThread.start();
 
-        System.out.println("MinTomcat started on http://localhost:" + port);
+        log.info("MinTomcat started on http://localhost:{}", port);
     }
 
     /**
@@ -99,11 +103,11 @@ public final class HttpConnector extends LifecycleBase implements Runnable {
                 // stop 时会 close ServerSocket，此时 accept 会抛 SocketException。
                 // 如果已经不在运行状态，就不需要打印错误。
                 if (isRunning()) {
-                    ex.printStackTrace(System.err);
+                    log.error("Socket accept failed", ex);
                 }
             } catch (IOException ex) {
                 if (isRunning()) {
-                    ex.printStackTrace(System.err);
+                    log.error("I/O error while accepting socket", ex);
                 }
             }
         }

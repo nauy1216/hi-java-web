@@ -13,8 +13,8 @@ import com.example.minispringmvc.handler.HandlerAdapter;
 import com.example.minispringmvc.handler.HandlerMapping;
 import com.example.minispringmvc.handler.HandlerMethod;
 import com.example.minispringmvc.handler.SimpleHandlerMapping;
+import com.example.minispringmvc.response.JacksonJsonSerializer;
 import com.example.minispringmvc.response.ReturnValueHandlerComposite;
-import com.example.minispringmvc.response.SimpleJsonSerializer;
 
 import javax.servlet.ServletConfig;
 import javax.servlet.ServletException;
@@ -60,7 +60,7 @@ public class DispatcherServlet extends HttpServlet {
     private HandlerAdapter handlerAdapter;
     private ReturnValueHandlerComposite returnValueHandlers;
     private ExceptionHandlerExceptionResolver exceptionResolver;
-    private final SimpleJsonSerializer jsonSerializer = new SimpleJsonSerializer();
+    private final JacksonJsonSerializer jsonSerializer = new JacksonJsonSerializer();
     private boolean ownsApplicationContext;
 
     /**

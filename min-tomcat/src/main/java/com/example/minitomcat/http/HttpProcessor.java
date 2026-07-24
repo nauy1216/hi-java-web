@@ -1,6 +1,8 @@
 package com.example.minitomcat.http;
 
 import com.example.minitomcat.container.StandardWrapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,6 +16,8 @@ import java.net.Socket;
  * Servlet Wrapper，执行业务代码，最后把 HttpResponse 写回 Socket。</p>
  */
 public final class HttpProcessor implements Runnable {
+    private static final Logger log = LoggerFactory.getLogger(HttpProcessor.class);
+
     private final Socket socket;
     private final Mapper mapper;
 
@@ -45,7 +49,7 @@ public final class HttpProcessor implements Runnable {
              OutputStream output = current.getOutputStream()) {
             handle(input, output);
         } catch (IOException ex) {
-            ex.printStackTrace(System.err);
+            log.error("Failed to process socket", ex);
         }
     }
 
@@ -81,7 +85,7 @@ public final class HttpProcessor implements Runnable {
         } catch (Exception ex) {
             // 业务代码或服务器内部异常统一返回 500。
             response.sendError(500, "Internal Server Error: " + ex.getMessage());
-            ex.printStackTrace(System.err);
+            log.error("Internal server error while processing request", ex);
         }
 
         // 4. 无论成功还是错误，都把响应写回客户端。

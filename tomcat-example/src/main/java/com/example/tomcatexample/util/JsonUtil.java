@@ -1,12 +1,16 @@
 package com.example.tomcatexample.util;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 /**
- * 极简 JSON 工具。
+ * JSON 工具。
  *
- * <p>为了保持“原生 Servlet + JDBC”的学习体验，这里不引入 Jackson/Gson，
- * 只手写当前接口需要的字符串转义。</p>
+ * <p>当前项目使用 Jackson 处理 JSON 字符串转义，避免继续维护手写转义规则。</p>
  */
 public final class JsonUtil {
+    private static final ObjectMapper objectMapper = new ObjectMapper();
+
     /**
      * 工具类不需要实例化。
      */
@@ -20,37 +24,11 @@ public final class JsonUtil {
      * @return JSON 字符串；如果 value 为 null，返回 JSON null
      */
     public static String quote(String value) {
-        if (value == null) {
-            return "null";
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Failed to write JSON string", ex);
         }
-
-        StringBuilder json = new StringBuilder();
-        json.append('"');
-        for (int i = 0; i < value.length(); i++) {
-            char ch = value.charAt(i);
-            switch (ch) {
-                case '"':
-                    json.append("\\\"");
-                    break;
-                case '\\':
-                    json.append("\\\\");
-                    break;
-                case '\n':
-                    json.append("\\n");
-                    break;
-                case '\r':
-                    json.append("\\r");
-                    break;
-                case '\t':
-                    json.append("\\t");
-                    break;
-                default:
-                    json.append(ch);
-                    break;
-            }
-        }
-        json.append('"');
-        return json.toString();
     }
 
     /**

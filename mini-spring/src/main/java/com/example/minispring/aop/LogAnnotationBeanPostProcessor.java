@@ -4,6 +4,8 @@ import com.example.minispring.annotation.Component;
 import com.example.minispring.annotation.Log;
 import com.example.minispring.beans.BeansException;
 import com.example.minispring.beans.factory.config.BeanPostProcessor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -22,6 +24,8 @@ import java.util.Map;
  */
 @Component
 public class LogAnnotationBeanPostProcessor implements BeanPostProcessor {
+    private static final Logger log = LoggerFactory.getLogger(LogAnnotationBeanPostProcessor.class);
+
     private final Map<String, Integer> invocationCounts = new LinkedHashMap<>();
 
     /**
@@ -115,19 +119,18 @@ public class LogAnnotationBeanPostProcessor implements BeanPostProcessor {
 
         long startNanos = System.nanoTime();
         String methodName = interfaceMethod.getName();
-        System.out.println("[aop] before " + beanName + "." + methodName
-                + "(args=" + Arrays.toString(args == null ? new Object[0] : args) + ")");
+        log.info("[aop] before {}.{}(args={})",
+                beanName, methodName, Arrays.toString(args == null ? new Object[0] : args));
         try {
             Object result = invokeTarget(target, targetMethod, args);
             long costMillis = (System.nanoTime() - startNanos) / 1_000_000;
             invocationCounts.merge(toInvocationKey(beanName, methodName), 1, Integer::sum);
-            System.out.println("[aop] after " + beanName + "." + methodName
-                    + ", result=" + result + ", cost=" + costMillis + "ms");
+            log.info("[aop] after {}.{}, result={}, cost={}ms", beanName, methodName, result, costMillis);
             return result;
         } catch (Throwable ex) {
             long costMillis = (System.nanoTime() - startNanos) / 1_000_000;
-            System.out.println("[aop] throws " + beanName + "." + methodName
-                    + ", exception=" + ex.getClass().getSimpleName() + ", cost=" + costMillis + "ms");
+            log.info("[aop] throws {}.{}, exception={}, cost={}ms",
+                    beanName, methodName, ex.getClass().getSimpleName(), costMillis);
             throw ex;
         }
     }

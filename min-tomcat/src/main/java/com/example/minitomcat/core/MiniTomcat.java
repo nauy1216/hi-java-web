@@ -8,6 +8,8 @@ import com.example.minitomcat.http.HttpConnector;
 import com.example.minitomcat.listener.ContextListener;
 import com.example.minitomcat.listener.RequestListener;
 import com.example.minitomcat.servlet.Servlet;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 面向使用者的门面类。
@@ -16,6 +18,8 @@ import com.example.minitomcat.servlet.Servlet;
  * 外部只需要关注“创建服务器、注册 Servlet、启动服务器”。</p>
  */
 public final class MiniTomcat {
+    private static final Logger log = LoggerFactory.getLogger(MiniTomcat.class);
+
     private final StandardServer server;
     private final StandardContext context;
 
@@ -116,7 +120,7 @@ public final class MiniTomcat {
         try {
             stop();
         } catch (Exception ex) {
-            ex.printStackTrace(System.err);
+            log.error("Failed to stop MiniTomcat quietly", ex);
         }
     }
 }

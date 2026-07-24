@@ -9,11 +9,10 @@ import java.io.IOException;
 /**
  * JSON 返回值处理器。
  *
- * <p>当前教学版不引入 Jackson / Gson 等第三方包，而是使用一个很小的
- * {@link SimpleJsonSerializer} 覆盖常见学习场景：对象、集合、数组、Map、数字、布尔值和字符串。</p>
+ * <p>当前使用 Jackson 处理对象、集合、数组、Map、数字、布尔值和字符串等 JSON 输出。</p>
  */
 public class JsonReturnValueHandler implements ReturnValueHandler {
-    private final SimpleJsonSerializer serializer = new SimpleJsonSerializer();
+    private final JacksonJsonSerializer serializer = new JacksonJsonSerializer();
 
     /**
      * 判断是否使用 JSON 输出。

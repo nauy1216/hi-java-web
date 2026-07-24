@@ -16,6 +16,15 @@ dependencies {
     // 代码里只使用 java.sql 原生 JDBC API；这个依赖提供 MySQL 5.6 可用的 JDBC 驱动实现。
     // runtimeOnly 会被 war 插件放入 WEB-INF/lib，部署到 Tomcat 后应用才能连接 MySQL。
     runtimeOnly 'mysql:mysql-connector-java:5.1.49'
+
+    // Jackson 用于 JSON 字符串转义和后续对象响应序列化，替代手写 JSON 拼接。
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
+
+    // SLF4J 是日志门面。
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+
+    // Logback 是 SLF4J 的运行时实现，会被打进 war 的 WEB-INF/lib。
+    runtimeOnly 'ch.qos.logback:logback-classic:1.5.6'
 }
 
 java {
