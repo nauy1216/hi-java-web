@@ -20,12 +20,14 @@ runtimeOnly 'mysql:mysql-connector-java:5.1.49'
 - `StandardEngine / StandardHost / StandardContext / StandardWrapper`: 简化版容器层。
 - `HttpServlet`: 支持 `GET` 和 `POST` 的基础 Servlet。
 - `Filter / FilterChain / ApplicationFilterChain`: 简化版过滤器链。
+- `ContextListener / RequestListener`: 简化版监听器机制。
 - `Database / DatabaseConfig`: 原生 JDBC 数据库连接工具。
 - `StudentServlet`: 学生表单表查询接口。
 - `TeacherServlet`: 老师表单表查询接口。
 - `RedisClient / RedisConfig`: 基于 JDK Socket 和 Redis RESP 协议的原生 Redis 客户端。
 - `RedisGetServlet / RedisSetServlet`: Redis 字符串读写接口。
 - `LoggingFilter / HeaderFilter`: 示例 Filter，用于打印请求日志和添加响应 Header。
+- `AppLifecycleListener / RequestLogListener`: 示例 Listener，用于观察应用生命周期和请求生命周期。
 
 ## 数据库配置
 
@@ -121,6 +123,23 @@ curl -X POST http://localhost:8080/echo -d "name=codex&lang=java"
 
 ```bash
 curl -i 'http://localhost:8080/echo?name=codex'
+```
+
+启动和请求过程中也会触发示例 Listener：
+
+| Listener | 触发时机 |
+| --- | --- |
+| `AppLifecycleListener` | Web 应用启动、停止 |
+| `RequestLogListener` | 每个请求开始、结束 |
+
+控制台会看到类似：
+
+```text
+[Listener] context initialized: ROOT
+[Listener] request initialized: GET /echo
+[Filter] before GET /echo
+[Filter] after GET /echo, cost=...
+[Listener] request destroyed: GET /echo
 ```
 
 ## JDBC 查询接口

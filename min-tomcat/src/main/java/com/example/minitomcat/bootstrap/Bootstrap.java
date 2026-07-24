@@ -9,6 +9,8 @@ import com.example.minitomcat.webapp.StudentServlet;
 import com.example.minitomcat.webapp.TeacherServlet;
 import com.example.minitomcat.webapp.filter.HeaderFilter;
 import com.example.minitomcat.webapp.filter.LoggingFilter;
+import com.example.minitomcat.webapp.listener.AppLifecycleListener;
+import com.example.minitomcat.webapp.listener.RequestLogListener;
 
 /**
  * 程序启动入口。
@@ -36,6 +38,10 @@ public final class Bootstrap {
         // 创建一个完整的迷你 Tomcat 实例。构造器内部会组装 Server、Service、
         // Connector、Engine、Host、Context 这些核心部件。
         MiniTomcat tomcat = new MiniTomcat(port);
+
+        // 注册 Listener。Context Listener 监听应用启动/停止，Request Listener 监听请求开始/结束。
+        tomcat.addContextListener(new AppLifecycleListener());
+        tomcat.addRequestListener(new RequestLogListener());
 
         // 注册全局 Filter。Filter 的执行顺序就是注册顺序。
         tomcat.addFilter(new LoggingFilter());

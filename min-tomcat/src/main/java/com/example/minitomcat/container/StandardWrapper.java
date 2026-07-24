@@ -20,6 +20,7 @@ public final class StandardWrapper extends LifecycleBase implements Container {
     private final String mapping;
     private final Servlet servlet;
     private final List<Filter> filters;
+    private final StandardContext context;
 
     /**
      * 创建一个 Servlet 包装器。
@@ -28,12 +29,14 @@ public final class StandardWrapper extends LifecycleBase implements Container {
      * @param mapping URL 映射路径
      * @param servlet 被包装的 Servlet 实例
      * @param filters 当前 Web 应用注册的 Filter 列表
+     * @param context 当前 Web 应用上下文
      */
-    public StandardWrapper(String name, String mapping, Servlet servlet, List<Filter> filters) {
+    public StandardWrapper(String name, String mapping, Servlet servlet, List<Filter> filters, StandardContext context) {
         this.name = name;
         this.mapping = mapping;
         this.servlet = servlet;
         this.filters = filters;
+        this.context = context;
     }
 
     /**
@@ -62,8 +65,13 @@ public final class StandardWrapper extends LifecycleBase implements Container {
      * @param response HTTP 响应对象
      */
     public void service(HttpRequest request, HttpResponse response) throws Exception {
-        // 每次请求都创建新的 FilterChain，避免并发请求共享 position 状态。
-        new ApplicationFilterChain(filters, servlet).doFilter(request, response);
+        context.fireRequestInitialized(request);
+        try {
+            // 每次请求都创建新的 FilterChain，避免并发请求共享 position 状态。
+            new ApplicationFilterChain(filters, servlet).doFilter(request, response);
+        } finally {
+            context.fireRequestDestroyed(request);
+        }
     }
 
     /**

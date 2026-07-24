@@ -5,6 +5,8 @@ import com.example.minitomcat.container.StandardEngine;
 import com.example.minitomcat.container.StandardHost;
 import com.example.minitomcat.filter.Filter;
 import com.example.minitomcat.http.HttpConnector;
+import com.example.minitomcat.listener.ContextListener;
+import com.example.minitomcat.listener.RequestListener;
 import com.example.minitomcat.servlet.Servlet;
 
 /**
@@ -60,6 +62,24 @@ public final class MiniTomcat {
      */
     public void addFilter(Filter filter) {
         context.addFilter(filter);
+    }
+
+    /**
+     * 注册一个 Context 生命周期 Listener。
+     *
+     * @param listener Context Listener 实例
+     */
+    public void addContextListener(ContextListener listener) {
+        context.addContextListener(listener);
+    }
+
+    /**
+     * 注册一个 Request 请求 Listener。
+     *
+     * @param listener Request Listener 实例
+     */
+    public void addRequestListener(RequestListener listener) {
+        context.addRequestListener(listener);
     }
 
     /**

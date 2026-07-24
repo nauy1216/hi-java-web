@@ -2,6 +2,11 @@ package com.example.minitomcat.container;
 
 import com.example.minitomcat.core.LifecycleBase;
 import com.example.minitomcat.filter.Filter;
+import com.example.minitomcat.http.HttpRequest;
+import com.example.minitomcat.listener.ContextEvent;
+import com.example.minitomcat.listener.ContextListener;
+import com.example.minitomcat.listener.RequestEvent;
+import com.example.minitomcat.listener.RequestListener;
 import com.example.minitomcat.servlet.Servlet;
 
 import java.util.ArrayList;
@@ -23,6 +28,12 @@ public final class StandardContext extends LifecycleBase implements Container {
 
     // 当前 Web 应用下的全局 Filter。注册顺序就是执行顺序。
     private final List<Filter> filters = new ArrayList<>();
+
+    // 当前 Web 应用下的 Context 生命周期 Listener。
+    private final List<ContextListener> contextListeners = new ArrayList<>();
+
+    // 当前 Web 应用下的 Request 请求 Listener。
+    private final List<RequestListener> requestListeners = new ArrayList<>();
 
     /**
      * 创建一个 Web 应用上下文。
@@ -52,7 +63,7 @@ public final class StandardContext extends LifecycleBase implements Container {
      */
     public void addServlet(String mapping, String name, Servlet servlet) {
         String normalized = normalizePath(mapping);
-        wrappers.put(normalized, new StandardWrapper(name, normalized, servlet, filters));
+        wrappers.put(normalized, new StandardWrapper(name, normalized, servlet, filters, this));
     }
 
     /**
@@ -62,6 +73,24 @@ public final class StandardContext extends LifecycleBase implements Container {
      */
     public void addFilter(Filter filter) {
         filters.add(filter);
+    }
+
+    /**
+     * 注册 Context 生命周期 Listener。
+     *
+     * @param listener Context Listener 实例
+     */
+    public void addContextListener(ContextListener listener) {
+        contextListeners.add(listener);
+    }
+
+    /**
+     * 注册 Request 请求 Listener。
+     *
+     * @param listener Request Listener 实例
+     */
+    public void addRequestListener(RequestListener listener) {
+        requestListeners.add(listener);
     }
 
     /**
@@ -75,10 +104,40 @@ public final class StandardContext extends LifecycleBase implements Container {
     }
 
     /**
+     * 通知所有 Request Listener：请求开始。
+     *
+     * @param request 当前请求
+     */
+    public void fireRequestInitialized(HttpRequest request) throws Exception {
+        RequestEvent event = new RequestEvent(this, request);
+        for (RequestListener listener : requestListeners) {
+            listener.requestInitialized(event);
+        }
+    }
+
+    /**
+     * 通知所有 Request Listener：请求结束。
+     *
+     * @param request 当前请求
+     */
+    public void fireRequestDestroyed(HttpRequest request) throws Exception {
+        RequestEvent event = new RequestEvent(this, request);
+        for (int i = requestListeners.size() - 1; i >= 0; i--) {
+            requestListeners.get(i).requestDestroyed(event);
+        }
+    }
+
+    /**
      * 启动当前 Context 下注册的所有 Wrapper。
      */
     @Override
     protected void startInternal() throws Exception {
+        // Context 启动时先通知 Listener，模拟 Web 应用启动事件。
+        ContextEvent event = new ContextEvent(this);
+        for (ContextListener listener : contextListeners) {
+            listener.contextInitialized(event);
+        }
+
         // Context 启动时先初始化 Filter，再初始化 Servlet。
         for (Filter filter : filters) {
             filter.init();
@@ -103,6 +162,12 @@ public final class StandardContext extends LifecycleBase implements Container {
         // Servlet 销毁后再销毁 Filter，顺序和启动方向相反。
         for (Filter filter : filters) {
             filter.destroy();
+        }
+
+        // 最后通知 Context Listener 应用停止，顺序和启动方向相反。
+        ContextEvent event = new ContextEvent(this);
+        for (int i = contextListeners.size() - 1; i >= 0; i--) {
+            contextListeners.get(i).contextDestroyed(event);
         }
     }
 

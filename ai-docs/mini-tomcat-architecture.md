@@ -97,6 +97,7 @@ sequenceDiagram
     participant Engine as StandardEngine
     participant Host as StandardHost
     participant Context as StandardContext
+    participant ContextListener as ContextListener
     participant Wrapper as StandardWrapper
     participant Servlet as Servlet
     participant Connector as HttpConnector
@@ -116,6 +117,7 @@ sequenceDiagram
     Host->>Context: start()
 
     Context->>Context: LifecycleBase.start()
+    Context->>ContextListener: contextInitialized(event)
     Context->>Wrapper: start()
 
     Wrapper->>Wrapper: LifecycleBase.start()
@@ -169,6 +171,7 @@ sequenceDiagram
     participant Engine as StandardEngine
     participant Host as StandardHost
     participant Context as StandardContext
+    participant RequestListener as RequestListener
     participant Wrapper as StandardWrapper
     participant FilterChain as ApplicationFilterChain
     participant Filter as Filter
@@ -211,6 +214,8 @@ sequenceDiagram
 
     alt wrapper exists
         Processor->>Wrapper: service(request, response)
+        Wrapper->>Context: fireRequestInitialized(request)
+        Context->>RequestListener: requestInitialized(event)
         Wrapper->>FilterChain: new ApplicationFilterChain(filters, servlet)
         Wrapper->>FilterChain: doFilter(request, response)
         FilterChain->>Filter: doFilter(request, response, chain)
@@ -219,6 +224,8 @@ sequenceDiagram
         Servlet->>Servlet: doGet(...) or doPost(...)
         Servlet->>Response: setContentType(...)
         Servlet->>Response: write(...)
+        Wrapper->>Context: fireRequestDestroyed(request)
+        Context->>RequestListener: requestDestroyed(event)
     else wrapper not found
         Processor->>Response: sendError(404, ...)
     end
