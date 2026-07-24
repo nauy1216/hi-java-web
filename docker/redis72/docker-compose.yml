@@ -1,0 +1,15 @@
+services:
+  redis72:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: local/redis72:1.0
+    container_name: redis72
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis72-data:/data
+    restart: unless-stopped
+
+volumes:
+  redis72-data:
