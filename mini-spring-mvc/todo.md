@@ -194,12 +194,12 @@ public String list(@RequestParam("name") String name) {
 
 目标：让错误行为清晰可控。
 
-- [ ] 找不到接口时返回 404。
-- [ ] 请求方法不匹配时返回 405。
-- [ ] Controller 执行异常时返回 500。
-- [ ] 参数缺失时返回 400。
-- [ ] 简化版 `@ExceptionHandler`。
-- [ ] 统一错误响应结构，例如：
+- [x] 找不到接口时返回 404。
+- [x] 请求方法不匹配时返回 405。
+- [x] Controller 执行异常时返回 500。
+- [x] 参数缺失时返回 400。
+- [x] 简化版 `@ExceptionHandler`。
+- [x] 统一错误响应结构，例如：
 
 ```json
 {
@@ -212,44 +212,44 @@ public String list(@RequestParam("name") String name) {
 
 目标：让 MVC 层真正复用 IoC 容器，而不是自己创建对象。
 
-- [ ] `DispatcherServlet` 初始化时创建 `ApplicationContext`。
-- [ ] Controller 必须从 `ApplicationContext` 中获取。
-- [ ] Controller 中可以注入 Service。
-- [ ] Service 中可以注入 Repository。
-- [ ] 支持 `@Autowired`、构造器注入、`@Qualifier`、`@Primary`。
-- [ ] 支持 Bean 生命周期。
-- [ ] 支持 AOP 对 Controller / Service 生效。
-- [ ] 支持 Environment 读取配置，例如：
+- [x] `DispatcherServlet` 初始化时创建 `ApplicationContext`。
+- [x] Controller 必须从 `ApplicationContext` 中获取。
+- [x] Controller 中可以注入 Service。
+- [x] Service 中可以注入 Repository。
+- [x] 支持 `@Autowired`、构造器注入、`@Qualifier`、`@Primary`。
+- [x] 支持 Bean 生命周期。
+- [x] 支持 AOP 对 Controller / Service 生效。
+- [x] 支持 Environment 读取配置，例如：
   - 端口不由 MVC 控制，由 Tomcat 控制。
-  - 视图前缀、后缀可以从配置读取。
+  - 视图前缀、后缀属于视图解析阶段，暂未实现。
   - 数据库连接配置可以由业务层读取。
 
 ## 9. 测试规划
 
 目标：按照开发库标准编写测试，避免只靠手动启动 Tomcat 验证。
 
-- [ ] `HandlerMappingTest`
+- [x] `HandlerMappingTest`
   - 测试 Controller 扫描。
   - 测试路径映射。
   - 测试 GET/POST 区分。
 
-- [ ] `HandlerAdapterTest`
+- [x] `HandlerAdapterTest`
   - 测试无参数方法调用。
   - 测试 `@RequestParam` 参数绑定。
   - 测试类型转换。
 
-- [ ] `ReturnValueHandlerTest`
+- [x] `ReturnValueHandlerTest`
   - 测试字符串响应。
   - 测试 JSON 响应。
   - 测试视图名返回。
 
-- [ ] `DispatcherServletTest`
+- [x] `DispatcherServletTest`
   - 测试 404。
   - 测试 405。
   - 测试 400。
   - 测试 500。
 
-- [ ] 示例 Controller 测试
+- [x] 示例 Controller 测试
   - 覆盖 `@Controller`。
   - 覆盖 `@RequestMapping`。
   - 覆盖 `@GetMapping`。

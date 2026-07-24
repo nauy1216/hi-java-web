@@ -1,6 +1,7 @@
 package com.example.minispringmvc.test.fixture;
 
 import com.example.minispringmvc.annotation.Controller;
+import com.example.minispringmvc.annotation.ExceptionHandler;
 import com.example.minispringmvc.annotation.RequestMapping;
 import com.example.minispringmvc.annotation.RequestMethod;
 import com.example.minispringmvc.annotation.RequestParam;
@@ -86,5 +87,35 @@ public class SampleController {
     @RequestMapping(value = "/method", method = RequestMethod.GET)
     public String method(HttpServletRequest request) {
         return request.getMethod();
+    }
+
+    /**
+     * 测试 Controller 执行异常。
+     */
+    @ResponseBody
+    @RequestMapping(value = "/boom", method = RequestMethod.GET)
+    public String boom() {
+        throw new IllegalStateException("boom");
+    }
+
+    /**
+     * 测试简化版 @ExceptionHandler。
+     *
+     * @param exception Controller 抛出的异常
+     * @return 异常处理响应
+     */
+    @ResponseBody
+    @ExceptionHandler(IllegalArgumentException.class)
+    public String handleIllegalArgument(IllegalArgumentException exception) {
+        return "handled:" + exception.getMessage();
+    }
+
+    /**
+     * 测试局部异常处理。
+     */
+    @ResponseBody
+    @RequestMapping(value = "/handled-error", method = RequestMethod.GET)
+    public String handledError() {
+        throw new IllegalArgumentException("bad argument");
     }
 }

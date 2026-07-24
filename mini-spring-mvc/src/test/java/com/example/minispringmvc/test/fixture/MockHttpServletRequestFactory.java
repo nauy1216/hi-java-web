@@ -29,7 +29,18 @@ public final class MockHttpServletRequestFactory {
      * @return request 代理对象
      */
     public static HttpServletRequest get(Map<String, String> parameters) {
-        return create("GET", parameters, "");
+        return create("GET", "", "/", parameters, "");
+    }
+
+    /**
+     * 创建带请求路径的 GET 请求。
+     *
+     * @param requestUri 请求 URI
+     * @param parameters 请求参数
+     * @return request 代理对象
+     */
+    public static HttpServletRequest get(String requestUri, Map<String, String> parameters) {
+        return create("GET", "", requestUri, parameters, "");
     }
 
     /**
@@ -40,7 +51,31 @@ public final class MockHttpServletRequestFactory {
      * @return request 代理对象
      */
     public static HttpServletRequest post(Map<String, String> parameters, String body) {
-        return create("POST", parameters, body);
+        return create("POST", "", "/", parameters, body);
+    }
+
+    /**
+     * 创建带请求路径的 POST 请求。
+     *
+     * @param requestUri 请求 URI
+     * @param parameters 请求参数
+     * @param body 请求体
+     * @return request 代理对象
+     */
+    public static HttpServletRequest post(String requestUri, Map<String, String> parameters, String body) {
+        return create("POST", "", requestUri, parameters, body);
+    }
+
+    /**
+     * 创建指定方法和路径的请求。
+     *
+     * @param httpMethod HTTP 方法
+     * @param requestUri 请求 URI
+     * @param parameters 请求参数
+     * @return request 代理对象
+     */
+    public static HttpServletRequest request(String httpMethod, String requestUri, Map<String, String> parameters) {
+        return create(httpMethod, "", requestUri, parameters, "");
     }
 
     /**
@@ -50,8 +85,12 @@ public final class MockHttpServletRequestFactory {
      * @param parameters 请求参数
      * @return request 代理对象
      */
-    private static HttpServletRequest create(String httpMethod, Map<String, String> parameters, String body) {
-        InvocationHandler handler = new RequestInvocationHandler(httpMethod, parameters, body);
+    private static HttpServletRequest create(String httpMethod,
+                                             String contextPath,
+                                             String requestUri,
+                                             Map<String, String> parameters,
+                                             String body) {
+        InvocationHandler handler = new RequestInvocationHandler(httpMethod, contextPath, requestUri, parameters, body);
         return (HttpServletRequest) Proxy.newProxyInstance(
                 MockHttpServletRequestFactory.class.getClassLoader(),
                 new Class<?>[]{HttpServletRequest.class},
@@ -63,6 +102,8 @@ public final class MockHttpServletRequestFactory {
      */
     private static final class RequestInvocationHandler implements InvocationHandler {
         private final String httpMethod;
+        private final String contextPath;
+        private final String requestUri;
         private final Map<String, String> parameters;
         private final String body;
         private final Map<String, Object> attributes = new LinkedHashMap<>();
@@ -73,8 +114,14 @@ public final class MockHttpServletRequestFactory {
          * @param httpMethod HTTP 方法
          * @param parameters 请求参数
          */
-        private RequestInvocationHandler(String httpMethod, Map<String, String> parameters, String body) {
+        private RequestInvocationHandler(String httpMethod,
+                                         String contextPath,
+                                         String requestUri,
+                                         Map<String, String> parameters,
+                                         String body) {
             this.httpMethod = httpMethod;
+            this.contextPath = contextPath;
+            this.requestUri = requestUri;
             this.parameters = parameters;
             this.body = body;
         }
@@ -94,6 +141,12 @@ public final class MockHttpServletRequestFactory {
             }
             if ("getParameter".equals(method.getName())) {
                 return parameters.get((String) args[0]);
+            }
+            if ("getRequestURI".equals(method.getName())) {
+                return requestUri;
+            }
+            if ("getContextPath".equals(method.getName())) {
+                return contextPath;
             }
             if ("getReader".equals(method.getName())) {
                 return new BufferedReader(new StringReader(body));

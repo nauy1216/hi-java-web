@@ -6,6 +6,7 @@ import com.example.minispring.context.ApplicationContext;
 import com.example.minispring.context.env.ConversionService;
 import com.example.minispringmvc.annotation.RequestMethod;
 import com.example.minispringmvc.exception.BadRequestException;
+import com.example.minispringmvc.exception.ExceptionHandlerExceptionResolver;
 import com.example.minispringmvc.exception.HttpRequestMethodNotSupportedException;
 import com.example.minispringmvc.exception.NoHandlerFoundException;
 import com.example.minispringmvc.handler.HandlerAdapter;
@@ -13,6 +14,7 @@ import com.example.minispringmvc.handler.HandlerMapping;
 import com.example.minispringmvc.handler.HandlerMethod;
 import com.example.minispringmvc.handler.SimpleHandlerMapping;
 import com.example.minispringmvc.response.ReturnValueHandlerComposite;
+import com.example.minispringmvc.response.SimpleJsonSerializer;
 
 import javax.servlet.ServletConfig;
 import javax.servlet.ServletException;
@@ -21,6 +23,8 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * mini-spring-mvc 的前端控制器。
@@ -55,6 +59,8 @@ public class DispatcherServlet extends HttpServlet {
     private HandlerMapping handlerMapping;
     private HandlerAdapter handlerAdapter;
     private ReturnValueHandlerComposite returnValueHandlers;
+    private ExceptionHandlerExceptionResolver exceptionResolver;
+    private final SimpleJsonSerializer jsonSerializer = new SimpleJsonSerializer();
     private boolean ownsApplicationContext;
 
     /**
@@ -73,6 +79,7 @@ public class DispatcherServlet extends HttpServlet {
         this.handlerMapping = new SimpleHandlerMapping(applicationContext, basePackage);
         this.handlerAdapter = new HandlerAdapter(applicationContext.getBean(ConversionService.class));
         this.returnValueHandlers = ReturnValueHandlerComposite.defaultHandlers();
+        this.exceptionResolver = new ExceptionHandlerExceptionResolver(returnValueHandlers);
     }
 
     /**
@@ -89,6 +96,7 @@ public class DispatcherServlet extends HttpServlet {
         this.handlerMapping = new SimpleHandlerMapping(applicationContext, basePackage);
         this.handlerAdapter = new HandlerAdapter(applicationContext.getBean(ConversionService.class));
         this.returnValueHandlers = ReturnValueHandlerComposite.defaultHandlers();
+        this.exceptionResolver = new ExceptionHandlerExceptionResolver(returnValueHandlers);
     }
 
     /**
@@ -108,8 +116,14 @@ public class DispatcherServlet extends HttpServlet {
             RequestMethod requestMethod = resolveRequestMethod(request);
             String lookupPath = resolveLookupPath(request);
             HandlerMethod handlerMethod = handlerMapping.getHandler(requestMethod, lookupPath);
-            Object returnValue = handlerAdapter.handle(handlerMethod, request, response);
-            returnValueHandlers.handleReturnValue(returnValue, handlerMethod, request, response);
+            try {
+                Object returnValue = handlerAdapter.handle(handlerMethod, request, response);
+                returnValueHandlers.handleReturnValue(returnValue, handlerMethod, request, response);
+            } catch (Exception ex) {
+                if (!exceptionResolver.resolveException(ex, handlerMethod, request, response)) {
+                    throw ex;
+                }
+            }
         } catch (NoHandlerFoundException ex) {
             writeError(response, HttpServletResponse.SC_NOT_FOUND, ex.getMessage());
         } catch (HttpRequestMethodNotSupportedException ex) {
@@ -230,8 +244,22 @@ public class DispatcherServlet extends HttpServlet {
      */
     private void writeError(HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
-        response.setContentType("text/plain;charset=UTF-8");
-        response.getWriter().write(message == null ? "" : message);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write(jsonSerializer.toJson(errorBody(status, message)));
+    }
+
+    /**
+     * 创建统一错误响应体。
+     *
+     * @param status HTTP 状态码
+     * @param message 错误信息
+     * @return 错误响应 Map
+     */
+    private Map<String, Object> errorBody(int status, String message) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("status", status);
+        body.put("message", message == null ? "" : message);
+        return body;
     }
 
     /**
