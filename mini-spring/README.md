@@ -16,6 +16,7 @@
 | `@Value` | 从 `application.properties` 注入配置 |
 | `@PostConstruct` | 属性注入完成后执行初始化方法 |
 | `getBean(String)` | 按名称获取 Bean |
+| `getBean(String, Class<T>)` | 按名称和类型获取 Bean |
 | `getBean(Class<T>)` | 按类型获取 Bean |
 
 ## 运行
@@ -29,8 +30,15 @@
 预期输出：
 
 ```text
-UserService initialized, appName=mini-spring
-Hello user-1001 from mini-spring
+[test] UserService @PostConstruct
+[test] AppInfoService @PostConstruct, appName=mini-spring, appVersion=1.0.0
+[test] @PostConstruct executed
+[test] @Autowired injected dependencies
+[test] @Value injected configuration values
+[test] @ComponentScan scanned test package
+[test] @Component registered beans
+[test] getBean(String), getBean(String, Class), getBean(Class) passed
+[test] Hello user-1001 from mini-spring 1.0.0
 ```
 
 ## 示例代码
@@ -38,7 +46,7 @@ Hello user-1001 from mini-spring
 配置类：
 
 ```java
-@ComponentScan("com.example.minispring.demo")
+@ComponentScan("com.example.minispring.test")
 public class AppConfig {
 }
 ```
@@ -75,6 +83,26 @@ public class UserService {
 ApplicationContext context = new AnnotationConfigApplicationContext(AppConfig.class);
 UserService userService = context.getBean(UserService.class);
 ```
+
+## test 包覆盖的功能
+
+当前测试代码位于：
+
+```text
+mini-spring/src/main/java/com/example/minispring/test
+```
+
+覆盖内容：
+
+| 文件 | 覆盖功能 |
+| --- | --- |
+| `config/AppConfig.java` | `@ComponentScan` |
+| `repository/MemoryUserRepository.java` | `@Component("userRepository")` 自定义 Bean 名称 |
+| `service/AppInfoService.java` | `@Component`、`@Value`、`@PostConstruct` |
+| `service/UserService.java` | `@Component`、`@Autowired`、`@PostConstruct` |
+| `helpers/MiniSpringFeatureTests.java` | 覆盖所有已实现功能的测试逻辑 |
+| `helpers/TestAssertions.java` | 简单断言方法 |
+| `Main.java` | 启动容器并调用 helpers |
 
 ## 当前简化点
 

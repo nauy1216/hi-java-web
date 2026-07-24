@@ -11,7 +11,7 @@ java {
 
 application {
     // mini-spring 的演示入口。
-    mainClass = 'com.example.minispring.demo.Main'
+    mainClass = 'com.example.minispring.test.Main'
 }
 
 tasks.withType(JavaCompile).configureEach {

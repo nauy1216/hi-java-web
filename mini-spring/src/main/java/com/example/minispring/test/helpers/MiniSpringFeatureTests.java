@@ -1,0 +1,103 @@
+package com.example.minispring.test.helpers;
+
+import com.example.minispring.context.ApplicationContext;
+import com.example.minispring.test.repository.UserRepository;
+import com.example.minispring.test.service.AppInfoService;
+import com.example.minispring.test.service.UserService;
+
+import static com.example.minispring.test.helpers.TestAssertions.assertEquals;
+import static com.example.minispring.test.helpers.TestAssertions.assertSame;
+import static com.example.minispring.test.helpers.TestAssertions.assertTrue;
+
+/**
+ * mini-spring 功能覆盖测试。
+ *
+ * <p>这个类集中验证当前 mini-spring 已实现的所有功能，Main 只负责启动容器并调用它。</p>
+ */
+public final class MiniSpringFeatureTests {
+    /**
+     * 工具类不需要创建实例。
+     */
+    private MiniSpringFeatureTests() {
+    }
+
+    /**
+     * 运行全部功能覆盖测试。
+     *
+     * @param context mini-spring 容器
+     */
+    public static void runAll(ApplicationContext context) {
+        UserService userService = context.getBean(UserService.class);
+        AppInfoService appInfoService = context.getBean("appInfoService", AppInfoService.class);
+        UserRepository userRepository = context.getBean(UserRepository.class);
+        UserRepository namedRepository = context.getBean("userRepository", UserRepository.class);
+
+        assertPostConstruct(userService, appInfoService);
+        assertAutowired(userService, appInfoService, userRepository);
+        assertValue(appInfoService);
+        assertGetBean(userRepository, namedRepository);
+        assertBusinessMethod(userService);
+    }
+
+    /**
+     * 验证 {@code @PostConstruct} 已执行。
+     *
+     * @param userService 用户 Service
+     * @param appInfoService 应用信息 Service
+     */
+    private static void assertPostConstruct(UserService userService, AppInfoService appInfoService) {
+        assertTrue(userService.isInitialized(), "@PostConstruct should initialize UserService");
+        assertTrue(appInfoService.isInitialized(), "@PostConstruct should initialize AppInfoService");
+        System.out.println("[test] @PostConstruct executed");
+    }
+
+    /**
+     * 验证 {@code @Autowired} 已完成依赖注入。
+     *
+     * @param userService 用户 Service
+     * @param appInfoService 应用信息 Service
+     * @param userRepository 用户仓储
+     */
+    private static void assertAutowired(UserService userService,
+                                        AppInfoService appInfoService,
+                                        UserRepository userRepository) {
+        assertSame(userRepository, userService.getUserRepository(), "@Autowired should inject UserRepository");
+        assertSame(appInfoService, userService.getAppInfoService(), "@Autowired should inject AppInfoService");
+        System.out.println("[test] @Autowired injected dependencies");
+    }
+
+    /**
+     * 验证 {@code @Value} 已从配置文件注入值。
+     *
+     * @param appInfoService 应用信息 Service
+     */
+    private static void assertValue(AppInfoService appInfoService) {
+        assertEquals("mini-spring", appInfoService.getAppName(), "@Value should inject app.name");
+        assertEquals("1.0.0", appInfoService.getAppVersion(), "@Value should inject app.version");
+        System.out.println("[test] @Value injected configuration values");
+    }
+
+    /**
+     * 验证按名称和按类型获取 Bean。
+     *
+     * @param userRepository 按类型获取的仓储
+     * @param namedRepository 按名称和类型获取的仓储
+     */
+    private static void assertGetBean(UserRepository userRepository, UserRepository namedRepository) {
+        assertSame(userRepository, namedRepository, "getBean(Class) and getBean(String, Class) should return same repository");
+        System.out.println("[test] @ComponentScan scanned test package");
+        System.out.println("[test] @Component registered beans");
+        System.out.println("[test] getBean(String), getBean(String, Class), getBean(Class) passed");
+    }
+
+    /**
+     * 验证业务方法可以使用被注入的依赖。
+     *
+     * @param userService 用户 Service
+     */
+    private static void assertBusinessMethod(UserService userService) {
+        String message = userService.hello(1001L);
+        assertEquals("Hello user-1001 from mini-spring 1.0.0", message, "UserService hello result");
+        System.out.println("[test] " + message);
+    }
+}

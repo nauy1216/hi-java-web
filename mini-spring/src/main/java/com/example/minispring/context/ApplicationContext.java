@@ -15,6 +15,16 @@ public interface ApplicationContext {
     Object getBean(String name);
 
     /**
+     * 按 Bean 名称和类型获取对象。
+     *
+     * @param name Bean 名称
+     * @param type Bean 类型
+     * @return Bean 实例
+     * @param <T> Bean 泛型类型
+     */
+    <T> T getBean(String name, Class<T> type);
+
+    /**
      * 按 Bean 类型获取对象。
      *
      * @param type Bean 类型

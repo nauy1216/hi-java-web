@@ -64,6 +64,23 @@ public final class AnnotationConfigApplicationContext implements ApplicationCont
     }
 
     /**
+     * 按 Bean 名称和类型获取实例。
+     *
+     * @param name Bean 名称
+     * @param type Bean 类型
+     * @return Bean 实例
+     * @param <T> Bean 泛型类型
+     */
+    @Override
+    public <T> T getBean(String name, Class<T> type) {
+        Object bean = getBean(name);
+        if (!type.isAssignableFrom(bean.getClass())) {
+            throw new BeansException("Bean '" + name + "' is not of type " + type.getName());
+        }
+        return type.cast(bean);
+    }
+
+    /**
      * 按 Bean 类型获取实例。
      *
      * @param type Bean 类型

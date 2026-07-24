@@ -1,12 +1,12 @@
-package com.example.minispring.demo;
+package com.example.minispring.test;
 
 import com.example.minispring.context.AnnotationConfigApplicationContext;
 import com.example.minispring.context.ApplicationContext;
-import com.example.minispring.demo.config.AppConfig;
-import com.example.minispring.demo.service.UserService;
+import com.example.minispring.test.config.AppConfig;
+import com.example.minispring.test.helpers.MiniSpringFeatureTests;
 
 /**
- * mini-spring 演示入口。
+ * mini-spring 功能覆盖测试入口。
  */
 public final class Main {
     /**
@@ -16,13 +16,12 @@ public final class Main {
     }
 
     /**
-     * 启动 mini-spring 容器并获取 Bean。
+     * 启动容器，并覆盖演示当前 mini-spring 已实现的所有功能。
      *
      * @param args 命令行参数
      */
     public static void main(String[] args) {
         ApplicationContext context = new AnnotationConfigApplicationContext(AppConfig.class);
-        UserService userService = context.getBean(UserService.class);
-        System.out.println(userService.hello(1001L));
+        MiniSpringFeatureTests.runAll(context);
     }
 }
