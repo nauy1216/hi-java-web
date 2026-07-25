@@ -1,6 +1,5 @@
 package com.example.minispringmvcexample.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.example.minispring.annotation.Component;
 import com.example.minispringmvcexample.model.Student;
 import com.example.minispringmvcexample.model.StudentCreateRequest;
@@ -8,7 +7,6 @@ import com.example.minispringmvcexample.repository.StudentRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.util.List;
 
 /**
@@ -20,7 +18,6 @@ import java.util.List;
 @Component
 public class StudentService {
     private static final Logger log = LoggerFactory.getLogger(StudentService.class);
-    private static final ObjectMapper objectMapper = new ObjectMapper();
 
     private final StudentRepository studentRepository;
 
@@ -61,36 +58,16 @@ public class StudentService {
     }
 
     /**
-     * 根据请求体创建学生。
+     * 根据请求对象创建学生。
      *
-     * @param requestBody 原始请求体
+     * @param request 创建学生请求
      * @return 创建后的学生
      */
-    public Student createStudent(String requestBody) {
-        StudentCreateRequest request = parseCreateRequest(requestBody);
+    public Student createStudent(StudentCreateRequest request) {
+        validateCreateRequest(request);
         log.info("Create student name={}, age={}, className={}",
                 request.getName(), request.getAge(), request.getClassName());
         return studentRepository.save(request.getName(), request.getAge(), request.getClassName());
-    }
-
-    /**
-     * 解析创建学生请求。
-     *
-     * <p>mini-spring-mvc 当前只负责把请求体作为原始字符串传进来；
-     * 示例项目使用 Jackson 解析 JSON。这个设计故意贴近真实开源项目：
-     * Web 框架负责请求分发，JSON 库负责 JSON 解析。</p>
-     *
-     * @param requestBody 原始请求体
-     * @return 请求对象
-     */
-    private StudentCreateRequest parseCreateRequest(String requestBody) {
-        try {
-            StudentCreateRequest request = objectMapper.readValue(requestBody, StudentCreateRequest.class);
-            validateCreateRequest(request);
-            return request;
-        } catch (IOException ex) {
-            throw new IllegalArgumentException("Invalid JSON request body", ex);
-        }
     }
 
     /**
@@ -99,6 +76,9 @@ public class StudentService {
      * @param request 请求对象
      */
     private void validateCreateRequest(StudentCreateRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("request body is required");
+        }
         if (request.getName() == null || request.getName().isBlank()) {
             throw new IllegalArgumentException("name is required");
         }

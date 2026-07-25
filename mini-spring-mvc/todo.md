@@ -295,3 +295,243 @@ public String list(@RequestParam("name") String name) {
 - 不实现完整模板引擎。
 
 这些简化是为了突出主线：一次 HTTP 请求如何被 MVC 框架接住、匹配、绑定参数、调用业务方法、生成响应。
+
+## 12. 生产级 Spring MVC 对齐路线
+
+目标：让 `mini-spring-mvc-example` 更接近生产环境中的 Spring MVC RESTful API 项目。
+
+> 注意：这些任务不是为了完整复制 Spring，而是为了让学习者能用真实项目的方式写 API，
+> 再回头理解 Spring MVC 为什么需要这些组件。
+
+### 12.1 请求体绑定
+
+- [x] `@RequestBody` 自动绑定 Java 对象。
+  - 仍支持把请求体读取成原始 `String`。
+  - 目标写法：`public ApiResponse<Student> create(@RequestBody StudentCreateRequest request)`。
+  - 使用 Jackson 把 JSON 字符串反序列化成目标参数类型。
+
+- [ ] 支持请求体读取异常处理。
+  - JSON 格式错误时返回 400。
+  - 字段类型不匹配时返回 400。
+  - 空请求体时给出清晰错误信息。
+
+### 12.2 参数校验
+
+- [ ] 支持 `@Valid`。
+  - Controller 方法参数标注 `@Valid` 时触发校验。
+  - 先支持 `@RequestBody` 对象校验。
+
+- [ ] 接入 Bean Validation 常用注解。
+  - `@NotNull`
+  - `@NotBlank`
+  - `@Size`
+  - `@Min`
+  - `@Max`
+
+- [ ] 统一返回校验错误。
+  - 返回字段名。
+  - 返回错误原因。
+  - 多个字段错误时一次性返回。
+
+### 12.3 全局异常处理
+
+- [ ] 支持 `@ControllerAdvice`。
+  - 扫描全局异常处理类。
+  - 应用于所有 Controller。
+
+- [ ] 支持 `@RestControllerAdvice`。
+  - 等价于 `@ControllerAdvice + @ResponseBody`。
+  - 用于统一 JSON 错误响应。
+
+- [ ] 完善 `@ExceptionHandler` 匹配规则。
+  - 优先匹配最具体的异常类型。
+  - 支持父类异常兜底。
+  - 支持异常处理方法参数注入。
+
+### 12.4 HTTP 状态码控制
+
+- [ ] 实现 `ResponseEntity<T>`。
+  - 支持响应体。
+  - 支持 HTTP 状态码。
+  - 支持响应头。
+
+- [ ] 实现 `@ResponseStatus`。
+  - 可以标在 Controller 方法上。
+  - 可以标在异常类上。
+
+- [ ] 示例项目中区分常见状态码。
+  - 创建成功返回 201。
+  - 参数错误返回 400。
+  - 资源不存在返回 404。
+  - 服务内部错误返回 500。
+
+### 12.5 REST 注解完整度
+
+- [ ] 实现 `@RestController`。
+  - 等价于 `@Controller + @ResponseBody`。
+  - 示例项目优先使用 `@RestController`。
+
+- [ ] 实现更多 HTTP 方法注解。
+  - `@PutMapping`
+  - `@DeleteMapping`
+  - `@PatchMapping`
+
+- [ ] 示例项目补齐标准 RESTful API。
+  - `GET /api/students`
+  - `GET /api/students/{id}`
+  - `POST /api/students`
+  - `PUT /api/students/{id}`
+  - `DELETE /api/students/{id}`
+
+### 12.6 内容协商
+
+- [ ] 读取 `Content-Type`。
+  - JSON 请求只接受 `application/json`。
+  - 不支持的请求类型返回 415。
+
+- [ ] 读取 `Accept`。
+  - 当前优先支持 `application/json`。
+  - 不支持的响应类型返回 406。
+
+- [ ] 抽象 `HttpMessageConverter`。
+  - JSON 读写交给 Jackson converter。
+  - String 读写交给 String converter。
+  - 后续可扩展 XML 或表单。
+
+### 12.7 拦截器
+
+- [ ] 实现 `HandlerInterceptor`。
+  - `preHandle`
+  - `postHandle`
+  - `afterCompletion`
+
+- [ ] 实现拦截器注册机制。
+  - 支持按路径注册。
+  - 支持排除路径。
+
+- [ ] 示例项目使用拦截器。
+  - 请求日志。
+  - 简化鉴权。
+  - traceId 生成。
+
+### 12.8 Filter 集成
+
+- [ ] 在示例项目中补充标准 Servlet Filter。
+  - 字符编码 Filter。
+  - CORS Filter。
+  - 请求日志 Filter。
+
+- [ ] 说明 Filter 与 HandlerInterceptor 的区别。
+  - Filter 属于 Servlet 容器层。
+  - HandlerInterceptor 属于 Spring MVC / MVC 框架层。
+
+### 12.9 数据库访问
+
+- [ ] 示例项目从内存 Map 改为真实数据库。
+  - 可以先使用原生 JDBC。
+  - 后续可接 MyBatis。
+
+- [ ] 接入连接池。
+  - 使用 HikariCP。
+  - 数据库连接信息从配置读取。
+
+- [ ] 示例项目提供初始化 SQL。
+  - `student` 表。
+  - 示例数据。
+
+### 12.10 事务
+
+- [ ] 在 mini-spring 中支持简化版 `@Transactional`。
+  - 方法执行前开启事务。
+  - 正常返回提交事务。
+  - 抛出异常回滚事务。
+
+- [ ] 示例项目添加事务场景。
+  - 创建学生时同时写入日志表。
+  - 中途异常时验证回滚。
+
+### 12.11 配置体系
+
+- [ ] 增强 Environment。
+  - 支持多配置文件。
+  - 支持 profile。
+  - 支持系统环境变量覆盖。
+
+- [ ] 支持配置属性绑定。
+  - 类似 `@ConfigurationProperties`。
+  - 数据库配置绑定到 Java 对象。
+
+- [ ] 示例项目区分环境。
+  - dev。
+  - test。
+  - prod。
+
+### 12.12 安全
+
+- [ ] 示例项目实现简化认证。
+  - 登录接口。
+  - token 生成。
+  - token 校验。
+
+- [ ] 示例项目实现简化授权。
+  - 用户角色。
+  - 接口权限。
+  - 无权限返回 403。
+
+- [ ] 后续评估是否实现 mini-spring-security。
+
+### 12.13 测试能力
+
+- [ ] 实现类似 `MockMvc` 的测试工具。
+  - 不启动真实 Tomcat。
+  - 可以模拟 GET / POST 请求。
+  - 可以断言状态码、响应头、响应体。
+
+- [ ] 示例项目补充 API 测试。
+  - 查询列表。
+  - 查询详情。
+  - 创建成功。
+  - 参数校验失败。
+  - 资源不存在。
+
+- [ ] 支持集成测试。
+  - 启动真实 DispatcherServlet。
+  - 使用测试数据库。
+
+### 12.14 工程化
+
+- [ ] 示例项目补充 Dockerfile。
+- [ ] 示例项目补充 docker-compose。
+  - Web 应用。
+  - MySQL。
+  - Redis。
+
+- [ ] 补充 CI 构建说明。
+  - 编译。
+  - 测试。
+  - 打包 WAR。
+
+### 12.15 可观测性
+
+- [ ] 日志中加入 traceId。
+- [ ] 统一 access log。
+- [ ] 暴露简单健康检查接口。
+- [ ] 暴露简单 metrics。
+  - 请求次数。
+  - 请求耗时。
+  - 错误次数。
+
+### 12.16 推荐实现顺序
+
+建议按下面顺序逐步增强：
+
+1. `@RequestBody` 自动绑定对象。
+2. `@RestController`。
+3. `ResponseEntity` / `@ResponseStatus`。
+4. `@ControllerAdvice` / `@RestControllerAdvice`。
+5. 参数校验 `@Valid`。
+6. `HandlerInterceptor`。
+7. 内容协商与 `HttpMessageConverter`。
+8. 示例项目接入真实数据库。
+9. 简化事务。
+10. 类 MockMvc 测试工具。

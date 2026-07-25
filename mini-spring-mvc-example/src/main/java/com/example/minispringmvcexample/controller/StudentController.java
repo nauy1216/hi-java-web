@@ -10,6 +10,7 @@ import com.example.minispringmvc.annotation.ResponseBody;
 import com.example.minispringmvc.annotation.RequestMapping;
 import com.example.minispringmvcexample.model.ApiResponse;
 import com.example.minispringmvcexample.model.Student;
+import com.example.minispringmvcexample.model.StudentCreateRequest;
 import com.example.minispringmvcexample.service.StudentService;
 
 import java.util.List;
@@ -71,15 +72,14 @@ public class StudentController {
      *
      * <p>接口：POST /api/students</p>
      *
-     * <p>当前 mini-spring-mvc 只支持原始字符串请求体，所以暂时使用：
-     * {@code name=Jack&age=20&className=Class C}。</p>
+     * <p>当前 mini-spring-mvc 已支持使用 Jackson 把 JSON 请求体自动绑定成 Java 对象。</p>
      *
-     * @param requestBody 原始请求体
+     * @param request 创建学生请求
      * @return 统一响应，data 为新建学生
      */
     @PostMapping
-    public ApiResponse<Student> createStudent(@RequestBody String requestBody) {
-        return ApiResponse.ok(studentService.createStudent(requestBody));
+    public ApiResponse<Student> createStudent(@RequestBody StudentCreateRequest request) {
+        return ApiResponse.ok(studentService.createStudent(request));
     }
 
     /**

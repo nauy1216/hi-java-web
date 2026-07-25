@@ -6,6 +6,8 @@
          version="4.0">
 
     <!--
+        定义一个servlet, spring-mvc应用只会注册一个DispatcherServlet。
+        所有请求都是走的这个servlet。
         mini-spring-mvc 的前端控制器。
 
         标准 Spring MVC 项目通常会配置 DispatcherServlet。
@@ -13,10 +15,16 @@
         所有 /api/* 请求都会先进入这里，再分发到 Controller。
     -->
     <servlet>
+        <!--servlet的名称-->
         <servlet-name>miniSpringMvcDispatcherServlet</servlet-name>
+        <!--定义的servlet， tomcat会去加载这个类-->
         <servlet-class>com.example.minispringmvc.servlet.DispatcherServlet</servlet-class>
 
-        <!-- mini-spring 的配置类，负责告诉容器扫描哪个包。 -->
+        <!--
+            mini-spring 的配置类，负责告诉容器扫描哪个包。
+            在执行DispatcherServlet.init方法时能获取到参数contextConfigClass的值。
+            mini-spring-mvc就会从这里读取配置信息
+        -->
         <init-param>
             <param-name>contextConfigClass</param-name>
             <param-value>com.example.minispringmvcexample.config.WebAppConfig</param-value>
@@ -32,6 +40,7 @@
         <load-on-startup>1</load-on-startup>
     </servlet>
 
+    <!--  定义路径和servlet的映射关系  -->
     <servlet-mapping>
         <servlet-name>miniSpringMvcDispatcherServlet</servlet-name>
         <url-pattern>/</url-pattern>

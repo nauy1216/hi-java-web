@@ -38,7 +38,7 @@ mini-spring-mvc-example
 - `@GetMapping`
 - `@PostMapping`
 - `@PathVariable`
-- `@RequestBody`
+- `@RequestBody` 自动绑定 Java 对象
 - `@ExceptionHandler`
 - 构造器注入
 - 返回 Java 对象并输出简化 JSON
@@ -77,9 +77,8 @@ POST /mini-spring-mvc-example/api/students
 
 说明：
 
-- 当前 `mini-spring-mvc` 的 `@RequestBody` 只负责读取原始 body 字符串。
-- 示例项目使用 Jackson 把 body 字符串解析成 `StudentCreateRequest`。
-- 后续如果 `mini-spring-mvc` 实现对象绑定，可以把 Jackson 整合进框架层。
+- 当前 `mini-spring-mvc` 会使用 Jackson 把 JSON 请求体自动绑定成 `StudentCreateRequest`。
+- 这和标准 Spring MVC 中 `@RequestBody StudentCreateRequest request` 的写法更接近。
 
 ## 构建
 
@@ -123,7 +122,7 @@ http://localhost:8080/mini-spring-mvc-example/api/health
 | `@GetMapping` | `com.example.minispringmvc.annotation.GetMapping` |
 | `@PostMapping` | `com.example.minispringmvc.annotation.PostMapping` |
 | `@PathVariable` | `com.example.minispringmvc.annotation.PathVariable` |
-| `@RequestBody` | 当前框架只支持原始字符串，示例用 Jackson 手动解析 JSON |
+| `@RequestBody` | 支持原始字符串，也支持用 Jackson 自动绑定 Java 对象 |
 | `@ExceptionHandler` | 当前只支持 Controller 内部局部异常处理 |
 
 包名不同，但 API 名称和使用方式尽量贴近 Spring MVC，方便以后迁移认知。
