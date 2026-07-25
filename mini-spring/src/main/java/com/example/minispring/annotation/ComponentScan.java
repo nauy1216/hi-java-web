@@ -10,7 +10,9 @@ import java.lang.annotation.Target;
  *
  * <p>标在配置类上，用来告诉容器从哪个包开始扫描 {@code @Component}。</p>
  */
+// 运行时保留注解，ApplicationContext 启动时才能读取扫描包。
 @Retention(RetentionPolicy.RUNTIME)
+// @ComponentScan 只能标在配置类这种类型声明上。
 @Target(ElementType.TYPE)
 public @interface ComponentScan {
     /**
@@ -18,5 +20,6 @@ public @interface ComponentScan {
      *
      * @return 包名
      */
+    // value 保存要扫描的基础包名。
     String value();
 }

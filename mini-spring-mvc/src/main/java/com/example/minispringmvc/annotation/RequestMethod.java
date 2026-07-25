@@ -9,10 +9,12 @@ public enum RequestMethod {
     /**
      * GET 请求，通常用于查询数据。
      */
+    // 表示 HTTP GET 请求。
     GET,
 
     /**
      * POST 请求，通常用于提交数据。
      */
+    // 表示 HTTP POST 请求。
     POST
 }

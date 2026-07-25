@@ -13,6 +13,7 @@ public interface Environment {
      * @param key 配置 key
      * @return 配置值，不存在返回 null
      */
+    // 根据 key 获取字符串配置，找不到返回 null。
     String getProperty(String key);
 
     /**
@@ -22,6 +23,7 @@ public interface Environment {
      * @param defaultValue 默认值
      * @return 配置值
      */
+    // 根据 key 获取字符串配置，找不到返回 defaultValue。
     String getProperty(String key, String defaultValue);
 
     /**
@@ -32,6 +34,7 @@ public interface Environment {
      * @return 转换后的配置值，不存在返回 null
      * @param <T> 目标泛型类型
      */
+    // 根据 key 获取配置，并转换成 targetType 类型。
     <T> T getProperty(String key, Class<T> targetType);
 
     /**
@@ -43,6 +46,7 @@ public interface Environment {
      * @return 转换后的配置值
      * @param <T> 目标泛型类型
      */
+    // 根据 key 获取并转换配置，找不到返回 defaultValue。
     <T> T getProperty(String key, Class<T> targetType, T defaultValue);
 
     /**
@@ -54,5 +58,6 @@ public interface Environment {
      * @param targetType 目标类型
      * @return 转换后的配置值
      */
+    // 解析 @Value 使用的 ${...} 表达式，并转换成目标类型。
     Object resolveRequiredPlaceholder(String expression, Class<?> targetType);
 }

@@ -16,5 +16,6 @@ public interface FilterChain {
      * @param response HTTP 响应对象
      * @throws Exception 过滤器或 Servlet 处理失败时抛出
      */
+    // 推进过滤器链到下一步。
     void doFilter(HttpRequest request, HttpResponse response) throws Exception;
 }

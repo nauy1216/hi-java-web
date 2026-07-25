@@ -45,20 +45,28 @@ public final class EchoServlet extends HttpServlet {
      * @param response HTTP 响应对象
      */
     private void render(HttpRequest request, HttpResponse response) throws Exception {
+        // 设置纯文本响应类型。
         response.setContentType("text/plain; charset=utf-8");
 
         // 下面逐项输出解析后的请求对象，方便对照原始 curl 请求理解解析过程。
         response.write("method: " + request.getMethod() + "\n");
+        // 输出解析后的路径。
         response.write("path: " + request.getPath() + "\n");
+        // 输出原始 query string。
         response.write("query: " + request.getQueryString() + "\n");
+        // 输出参数区域标题。
         response.write("parameters:\n");
 
         // 一个参数名可能对应多个值，所以 value 类型是 List<String>。
         for (Map.Entry<String, List<String>> entry : request.getParameters().entrySet()) {
+            // 输出一个参数名和它的全部值。
             response.write("  " + entry.getKey() + " = " + entry.getValue() + "\n");
         }
+        // 输出请求体标题。
         response.write("body:\n");
+        // 输出请求体文本。
         response.write(request.getBody());
+        // 末尾补换行，让终端显示更舒服。
         response.write("\n");
     }
 }

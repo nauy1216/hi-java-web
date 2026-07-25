@@ -16,8 +16,11 @@ import java.lang.annotation.Target;
  * <p>这里把 {@code @Controller} 标注为 {@code @Component} 的组合注解，
  * 是为了模拟 Spring MVC 的设计：Controller 既是 MVC 概念，也是 IoC 容器中的 Bean。</p>
  */
+// 让 mini-spring 能把 @Controller 当作组件扫描并创建 Bean。
 @Component
+// 运行时保留注解，框架启动扫描和请求映射解析时才能通过反射读取。
 @Retention(RetentionPolicy.RUNTIME)
+// @Controller 只能标在类、接口这类类型声明上。
 @Target(ElementType.TYPE)
 public @interface Controller {
     /**
@@ -28,5 +31,6 @@ public @interface Controller {
      *
      * @return Bean 名称
      */
+    // value 用来对齐 Spring 的常见写法：@Controller("beanName")。
     String value() default "";
 }

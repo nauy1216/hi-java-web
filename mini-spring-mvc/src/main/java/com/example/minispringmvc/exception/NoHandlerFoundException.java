@@ -13,6 +13,7 @@ public class NoHandlerFoundException extends RuntimeException {
      * @param message 异常说明
      */
     public NoHandlerFoundException(String message) {
+        // 把找不到处理器的说明交给 RuntimeException 保存。
         super(message);
     }
 }

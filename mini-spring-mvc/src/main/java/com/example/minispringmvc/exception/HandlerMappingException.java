@@ -13,6 +13,7 @@ public class HandlerMappingException extends RuntimeException {
      * @param message 异常说明
      */
     public HandlerMappingException(String message) {
+        // 把映射错误说明交给 RuntimeException 保存。
         super(message);
     }
 }

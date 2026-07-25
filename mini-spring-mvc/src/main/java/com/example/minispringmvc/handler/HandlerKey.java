@@ -15,7 +15,9 @@ import java.util.Objects;
  * </ol>
  */
 final class HandlerKey {
+    // 保存 HTTP 请求方法，例如 GET 或 POST。
     private final RequestMethod requestMethod;
+    // 保存标准化后的请求路径，例如 /students。
     private final String path;
 
     /**
@@ -25,7 +27,9 @@ final class HandlerKey {
      * @param path 请求路径
      */
     HandlerKey(RequestMethod requestMethod, String path) {
+        // 记录请求方法，后续 equals 会把它作为唯一性的一部分。
         this.requestMethod = requestMethod;
+        // 记录请求路径，后续 equals 会把它作为唯一性的一部分。
         this.path = path;
     }
 
@@ -35,6 +39,7 @@ final class HandlerKey {
      * @return HTTP 请求方法
      */
     RequestMethod getRequestMethod() {
+        // 返回当前 Key 保存的请求方法。
         return requestMethod;
     }
 
@@ -44,6 +49,7 @@ final class HandlerKey {
      * @return 请求路径
      */
     String getPath() {
+        // 返回当前 Key 保存的请求路径。
         return path;
     }
 
@@ -55,13 +61,19 @@ final class HandlerKey {
      */
     @Override
     public boolean equals(Object other) {
+        // 如果两个引用指向同一个对象，它们一定相等。
         if (this == other) {
+            // 直接返回 true，避免后续多余判断。
             return true;
         }
+        // 如果另一个对象不是 HandlerKey 类型，就不可能表示同一个映射。
         if (!(other instanceof HandlerKey)) {
+            // 类型不同直接返回 false。
             return false;
         }
+        // 强制转换后才能读取另一个 Key 的字段。
         HandlerKey that = (HandlerKey) other;
+        // 请求方法和路径都相同，才认为是同一条请求映射。
         return requestMethod == that.requestMethod && Objects.equals(path, that.path);
     }
 
@@ -72,6 +84,7 @@ final class HandlerKey {
      */
     @Override
     public int hashCode() {
+        // 使用请求方法和路径一起计算哈希，保证与 equals 的判断字段一致。
         return Objects.hash(requestMethod, path);
     }
 
@@ -82,6 +95,7 @@ final class HandlerKey {
      */
     @Override
     public String toString() {
+        // 拼成类似 GET /students 的文本，方便日志和异常信息阅读。
         return requestMethod + " " + path;
     }
 }

@@ -15,6 +15,7 @@ public interface BeanPostProcessor {
      * @return 处理后的 Bean，通常返回原对象
      */
     default Object postProcessBeforeInitialization(Object bean, String beanName) {
+        // 默认不做任何处理，直接返回原 Bean。
         return bean;
     }
 
@@ -28,6 +29,7 @@ public interface BeanPostProcessor {
      * @return 处理后的 Bean，可能是原对象，也可能是代理对象
      */
     default Object postProcessAfterInitialization(Object bean, String beanName) {
+        // 默认不做任何处理，直接返回原 Bean。
         return bean;
     }
 }

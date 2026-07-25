@@ -21,6 +21,7 @@ import java.util.Map;
  * 静态资源等。本项目只保留 Servlet 映射，重点展示请求路径如何找到 Servlet。</p>
  */
 public final class StandardContext extends LifecycleBase implements Container {
+    // Context 名称，例如 ROOT。
     private final String name;
 
     // key 是 URL mapping，例如 "/"、"/echo"；value 是包装后的 Servlet。
@@ -41,6 +42,7 @@ public final class StandardContext extends LifecycleBase implements Container {
      * @param name Context 名称，例如 ROOT
      */
     public StandardContext(String name) {
+        // 保存 Context 名称。
         this.name = name;
     }
 
@@ -51,6 +53,7 @@ public final class StandardContext extends LifecycleBase implements Container {
      */
     @Override
     public String getName() {
+        // 返回 Context 名称。
         return name;
     }
 
@@ -62,7 +65,9 @@ public final class StandardContext extends LifecycleBase implements Container {
      * @param servlet Servlet 实例
      */
     public void addServlet(String mapping, String name, Servlet servlet) {
+        // 先把 URL 映射标准化。
         String normalized = normalizePath(mapping);
+        // 创建 Wrapper 包装 Servlet，并按映射路径保存。
         wrappers.put(normalized, new StandardWrapper(name, normalized, servlet, filters, this));
     }
 
@@ -72,6 +77,7 @@ public final class StandardContext extends LifecycleBase implements Container {
      * @param filter Filter 实例
      */
     public void addFilter(Filter filter) {
+        // 按注册顺序保存 Filter。
         filters.add(filter);
     }
 
@@ -81,6 +87,7 @@ public final class StandardContext extends LifecycleBase implements Container {
      * @param listener Context Listener 实例
      */
     public void addContextListener(ContextListener listener) {
+        // 保存 Context 生命周期监听器。
         contextListeners.add(listener);
     }
 
@@ -90,6 +97,7 @@ public final class StandardContext extends LifecycleBase implements Container {
      * @param listener Request Listener 实例
      */
     public void addRequestListener(RequestListener listener) {
+        // 保存请求生命周期监听器。
         requestListeners.add(listener);
     }
 
@@ -100,6 +108,7 @@ public final class StandardContext extends LifecycleBase implements Container {
      * @return 匹配到的 Wrapper，找不到时返回 {@code null}
      */
     public StandardWrapper findWrapper(String requestPath) {
+        // 标准化请求路径后按精确匹配查找 Wrapper。
         return wrappers.get(normalizePath(requestPath));
     }
 
@@ -109,8 +118,11 @@ public final class StandardContext extends LifecycleBase implements Container {
      * @param request 当前请求
      */
     public void fireRequestInitialized(HttpRequest request) throws Exception {
+        // 创建请求事件对象。
         RequestEvent event = new RequestEvent(this, request);
+        // 按注册顺序通知请求开始。
         for (RequestListener listener : requestListeners) {
+            // 调用单个监听器的 requestInitialized。
             listener.requestInitialized(event);
         }
     }
@@ -121,8 +133,11 @@ public final class StandardContext extends LifecycleBase implements Container {
      * @param request 当前请求
      */
     public void fireRequestDestroyed(HttpRequest request) throws Exception {
+        // 创建请求事件对象。
         RequestEvent event = new RequestEvent(this, request);
+        // 请求结束通知按反向顺序执行。
         for (int i = requestListeners.size() - 1; i >= 0; i--) {
+            // 调用单个监听器的 requestDestroyed。
             requestListeners.get(i).requestDestroyed(event);
         }
     }
@@ -134,17 +149,21 @@ public final class StandardContext extends LifecycleBase implements Container {
     protected void startInternal() throws Exception {
         // Context 启动时先通知 Listener，模拟 Web 应用启动事件。
         ContextEvent event = new ContextEvent(this);
+        // 按注册顺序通知应用启动。
         for (ContextListener listener : contextListeners) {
+            // 调用单个 Context Listener。
             listener.contextInitialized(event);
         }
 
         // Context 启动时先初始化 Filter，再初始化 Servlet。
         for (Filter filter : filters) {
+            // 调用 Filter 初始化方法。
             filter.init();
         }
 
         // Context 启动时初始化所有 Wrapper，Wrapper 再初始化 Servlet。
         for (StandardWrapper wrapper : wrappers.values()) {
+            // 启动单个 Wrapper。
             wrapper.start();
         }
     }
@@ -156,17 +175,21 @@ public final class StandardContext extends LifecycleBase implements Container {
     protected void stopInternal() throws Exception {
         // Context 停止时销毁所有 Servlet。
         for (StandardWrapper wrapper : wrappers.values()) {
+            // 停止单个 Wrapper。
             wrapper.stop();
         }
 
         // Servlet 销毁后再销毁 Filter，顺序和启动方向相反。
         for (Filter filter : filters) {
+            // 调用 Filter 销毁方法。
             filter.destroy();
         }
 
         // 最后通知 Context Listener 应用停止，顺序和启动方向相反。
         ContextEvent event = new ContextEvent(this);
+        // 倒序通知 Context Listener。
         for (int i = contextListeners.size() - 1; i >= 0; i--) {
+            // 调用单个监听器的 contextDestroyed。
             contextListeners.get(i).contextDestroyed(event);
         }
     }
@@ -178,13 +201,19 @@ public final class StandardContext extends LifecycleBase implements Container {
      * @return 标准化后的路径
      */
     private static String normalizePath(String path) {
+        // 空路径统一映射到根路径。
         if (path == null || path.isBlank() || "/".equals(path)) {
+            // 返回根路径。
             return "/";
         }
+        // 没有以 / 开头时补上 /。
         String normalized = path.startsWith("/") ? path : "/" + path;
+        // 去掉末尾多余的 /，但保留根路径本身。
         while (normalized.length() > 1 && normalized.endsWith("/")) {
+            // 删除最后一个斜杠。
             normalized = normalized.substring(0, normalized.length() - 1);
         }
+        // 返回标准化路径。
         return normalized;
     }
 }

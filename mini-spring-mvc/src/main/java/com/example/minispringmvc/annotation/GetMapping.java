@@ -12,7 +12,9 @@ import java.lang.annotation.Target;
  * {@code @RequestMapping(value = "/students", method = RequestMethod.GET)}。
  * 真实 Spring MVC 中也提供了这类组合注解，用来减少重复代码。</p>
  */
+// 运行时保留注解，HandlerMapping 才能通过反射发现 GET 接口。
 @Retention(RetentionPolicy.RUNTIME)
+// @GetMapping 只允许标在 Controller 方法上。
 @Target(ElementType.METHOD)
 public @interface GetMapping {
     /**
@@ -20,5 +22,6 @@ public @interface GetMapping {
      *
      * @return 请求路径
      */
+    // 保存 GET 接口路径。
     String value() default "";
 }

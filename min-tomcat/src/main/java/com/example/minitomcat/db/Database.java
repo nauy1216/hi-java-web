@@ -15,6 +15,7 @@ public final class Database {
      * 工具类不需要创建实例。
      */
     private Database() {
+        // 私有构造器防止外部创建工具类实例。
     }
 
     /**
@@ -27,9 +28,13 @@ public final class Database {
      * @throws SQLException 数据库连接失败时抛出
      */
     public static Connection getConnection() throws SQLException {
+        // 使用 DriverManager 创建原生 JDBC 连接。
         return DriverManager.getConnection(
+                // JDBC URL 来自配置类，可被环境变量覆盖。
                 DatabaseConfig.getUrl(),
+                // 数据库用户名来自配置类。
                 DatabaseConfig.getUser(),
+                // 数据库密码来自配置类。
                 DatabaseConfig.getPassword()
         );
     }

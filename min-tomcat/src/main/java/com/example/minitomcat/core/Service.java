@@ -10,5 +10,6 @@ public interface Service extends Lifecycle {
     /**
      * Service 名称，便于日志和调试。
      */
+    // 返回当前 Service 名称。
     String getName();
 }

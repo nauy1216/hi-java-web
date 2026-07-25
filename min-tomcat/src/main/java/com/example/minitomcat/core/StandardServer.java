@@ -12,6 +12,7 @@ import java.util.concurrent.CountDownLatch;
  * 如果没有 await，main 方法执行完后 JVM 可能直接退出。</p>
  */
 public final class StandardServer extends LifecycleBase {
+    // 保存当前 Server 管理的所有 Service。
     private final List<Service> services = new ArrayList<>();
 
     // CountDownLatch 用来模拟 Tomcat Server.await() 的阻塞效果。
@@ -23,6 +24,7 @@ public final class StandardServer extends LifecycleBase {
      * @param service 要被 Server 管理的服务组件
      */
     public void addService(Service service) {
+        // 把 Service 加入 Server 管理列表。
         services.add(service);
     }
 
@@ -32,6 +34,7 @@ public final class StandardServer extends LifecycleBase {
      * @throws InterruptedException 当前线程被中断时抛出
      */
     public void await() throws InterruptedException {
+        // 阻塞直到 stopInternal 调用 countDown。
         awaitLatch.await();
     }
 
@@ -42,6 +45,7 @@ public final class StandardServer extends LifecycleBase {
     protected void startInternal() throws Exception {
         // 从外到内启动：Server 启动每个 Service。
         for (Service service : services) {
+            // 启动单个 Service。
             service.start();
         }
     }
@@ -53,10 +57,14 @@ public final class StandardServer extends LifecycleBase {
     protected void stopInternal() throws Exception {
         // 停止时通常按启动的反方向关闭，减少依赖还没停止就被释放的问题。
         List<Service> reversed = new ArrayList<>(services);
+        // 把 Service 顺序反转。
         Collections.reverse(reversed);
+        // 按反向顺序停止 Service。
         for (Service service : reversed) {
+            // 停止单个 Service。
             service.stop();
         }
+        // 释放 await 阻塞，让主线程可以结束。
         awaitLatch.countDown();
     }
 }

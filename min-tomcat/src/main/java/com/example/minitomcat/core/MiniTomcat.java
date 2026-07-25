@@ -18,9 +18,12 @@ import org.slf4j.LoggerFactory;
  * 外部只需要关注“创建服务器、注册 Servlet、启动服务器”。</p>
  */
 public final class MiniTomcat {
+    // 日志对象，用于记录服务器停止失败等信息。
     private static final Logger log = LoggerFactory.getLogger(MiniTomcat.class);
 
+    // 保存最外层 Server 组件。
     private final StandardServer server;
+    // 保存当前 Web 应用 Context，后续注册 Servlet、Filter、Listener 都委托给它。
     private final StandardContext context;
 
     /**
@@ -56,6 +59,7 @@ public final class MiniTomcat {
      * @param servlet 处理请求的 Servlet 实例
      */
     public void addServlet(String mapping, String name, Servlet servlet) {
+        // 把 Servlet 注册到 Web 应用 Context。
         context.addServlet(mapping, name, servlet);
     }
 
@@ -65,6 +69,7 @@ public final class MiniTomcat {
      * @param filter 过滤器实例
      */
     public void addFilter(Filter filter) {
+        // 把全局 Filter 注册到 Context。
         context.addFilter(filter);
     }
 
@@ -74,6 +79,7 @@ public final class MiniTomcat {
      * @param listener Context Listener 实例
      */
     public void addContextListener(ContextListener listener) {
+        // 把应用生命周期监听器注册到 Context。
         context.addContextListener(listener);
     }
 
@@ -83,6 +89,7 @@ public final class MiniTomcat {
      * @param listener Request Listener 实例
      */
     public void addRequestListener(RequestListener listener) {
+        // 把请求生命周期监听器注册到 Context。
         context.addRequestListener(listener);
     }
 
@@ -92,6 +99,7 @@ public final class MiniTomcat {
      * @throws Exception 启动任一底层组件失败时抛出
      */
     public void start() throws Exception {
+        // 启动 Server，Server 会向下启动 Service、Connector、Container。
         server.start();
     }
 
@@ -101,6 +109,7 @@ public final class MiniTomcat {
      * @throws InterruptedException 当前线程被中断时抛出
      */
     public void await() throws InterruptedException {
+        // 委托 Server 阻塞当前线程。
         server.await();
     }
 
@@ -110,6 +119,7 @@ public final class MiniTomcat {
      * @throws Exception 停止任一底层组件失败时抛出
      */
     public void stop() throws Exception {
+        // 停止 Server，Server 会向下停止所有 Service。
         server.stop();
     }
 
@@ -117,9 +127,12 @@ public final class MiniTomcat {
      * 给 ShutdownHook 使用的安静停止方法，避免 checked exception 泄漏到 lambda 外。
      */
     public void stopQuietly() {
+        // ShutdownHook 不能抛出 checked exception，所以这里捕获所有停止异常。
         try {
+            // 尝试正常停止服务器。
             stop();
         } catch (Exception ex) {
+            // 停止失败时只记录日志，不再向外抛出。
             log.error("Failed to stop MiniTomcat quietly", ex);
         }
     }

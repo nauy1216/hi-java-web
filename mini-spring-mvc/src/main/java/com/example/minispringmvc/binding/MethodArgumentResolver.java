@@ -19,6 +19,7 @@ public interface MethodArgumentResolver {
      * @param parameter Controller 方法参数
      * @return 支持返回 true
      */
+    // 返回 true 表示当前解析器可以处理这个参数。
     boolean supportsParameter(Parameter parameter);
 
     /**
@@ -30,6 +31,7 @@ public interface MethodArgumentResolver {
      * @param response HTTP 响应
      * @return 参数值
      */
+    // 根据请求上下文解析出 Controller 方法调用时需要的参数值。
     Object resolveArgument(Parameter parameter,
                            HandlerMethod handlerMethod,
                            HttpServletRequest request,

@@ -16,5 +16,6 @@ public interface ConversionService {
      * @return 转换后的对象
      * @param <T> 目标泛型类型
      */
+    // 把字符串 value 转换成 targetType 指定的 Java 类型。
     <T> T convert(String value, Class<T> targetType);
 }

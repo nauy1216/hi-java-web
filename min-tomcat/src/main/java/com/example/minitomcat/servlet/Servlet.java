@@ -18,6 +18,7 @@ public interface Servlet {
      * @throws Exception 初始化失败时抛出
      */
     default void init() throws Exception {
+        // 默认没有初始化逻辑，业务 Servlet 可以按需覆盖。
     }
 
     /**
@@ -27,6 +28,7 @@ public interface Servlet {
      * @param response HTTP 响应对象
      * @throws Exception 业务处理失败时抛出
      */
+    // 处理一次 HTTP 请求。
     void service(HttpRequest request, HttpResponse response) throws Exception;
 
     /**
@@ -37,5 +39,6 @@ public interface Servlet {
      * @throws Exception 资源释放失败时抛出
      */
     default void destroy() throws Exception {
+        // 默认没有销毁逻辑，业务 Servlet 可以按需覆盖。
     }
 }

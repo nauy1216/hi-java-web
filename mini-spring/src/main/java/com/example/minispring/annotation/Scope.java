@@ -15,7 +15,9 @@ import java.lang.annotation.Target;
  *   <li>{@code prototype}: 原型，每次 getBean 都创建新实例</li>
  * </ul>
  */
+// 运行时保留注解，容器注册 BeanDefinition 时才能解析作用域。
 @Retention(RetentionPolicy.RUNTIME)
+// @Scope 当前支持标在类上。
 @Target(ElementType.TYPE)
 public @interface Scope {
     /**
@@ -23,5 +25,6 @@ public @interface Scope {
      *
      * @return {@code singleton} 或 {@code prototype}
      */
+    // value 保存 scope 名称，例如 singleton 或 prototype。
     String value();
 }

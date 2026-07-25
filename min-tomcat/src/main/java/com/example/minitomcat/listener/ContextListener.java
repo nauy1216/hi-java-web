@@ -13,6 +13,7 @@ public interface ContextListener {
      * @throws Exception 监听器处理失败时抛出
      */
     default void contextInitialized(ContextEvent event) throws Exception {
+        // 默认不处理应用启动事件，具体 Listener 可以按需覆盖。
     }
 
     /**
@@ -22,5 +23,6 @@ public interface ContextListener {
      * @throws Exception 监听器处理失败时抛出
      */
     default void contextDestroyed(ContextEvent event) throws Exception {
+        // 默认不处理应用停止事件，具体 Listener 可以按需覆盖。
     }
 }

@@ -15,6 +15,7 @@ public final class BadRequestException extends IOException {
      * @param message 返回给客户端或写入日志的错误说明
      */
     public BadRequestException(String message) {
+        // 把错误说明交给 IOException 保存。
         super(message);
     }
 }

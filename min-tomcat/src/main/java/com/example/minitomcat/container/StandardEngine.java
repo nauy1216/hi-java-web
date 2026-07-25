@@ -9,7 +9,9 @@ import com.example.minitomcat.core.LifecycleBase;
  * 根据 Host 请求头选择虚拟主机。本项目只有一个默认 Host。</p>
  */
 public final class StandardEngine extends LifecycleBase implements Container {
+    // Engine 名称。
     private final String name;
+    // 默认 Host，本项目只维护一个虚拟主机。
     private final StandardHost defaultHost;
 
     /**
@@ -19,7 +21,9 @@ public final class StandardEngine extends LifecycleBase implements Container {
      * @param defaultHost 默认虚拟主机
      */
     public StandardEngine(String name, StandardHost defaultHost) {
+        // 保存 Engine 名称。
         this.name = name;
+        // 保存默认 Host。
         this.defaultHost = defaultHost;
     }
 
@@ -30,6 +34,7 @@ public final class StandardEngine extends LifecycleBase implements Container {
      */
     @Override
     public String getName() {
+        // 返回 Engine 名称。
         return name;
     }
 
@@ -40,6 +45,7 @@ public final class StandardEngine extends LifecycleBase implements Container {
      * @return 匹配到的 Wrapper，找不到时返回 {@code null}
      */
     public StandardWrapper findWrapper(String path) {
+        // 当前只有默认 Host，所以直接委托给 defaultHost。
         return defaultHost.findWrapper(path);
     }
 

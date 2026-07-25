@@ -13,6 +13,7 @@ public class HttpRequestMethodNotSupportedException extends RuntimeException {
      * @param message 异常说明
      */
     public HttpRequestMethodNotSupportedException(String message) {
+        // 把方法不支持的说明交给 RuntimeException 保存。
         super(message);
     }
 }

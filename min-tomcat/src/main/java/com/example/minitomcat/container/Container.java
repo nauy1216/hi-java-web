@@ -12,5 +12,6 @@ public interface Container extends Lifecycle {
     /**
      * 容器名称，便于理解组件树。
      */
+    // 返回当前容器节点的名称。
     String getName();
 }

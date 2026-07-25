@@ -24,6 +24,7 @@ public final class Bootstrap {
      * 工具入口类不需要被实例化，所以把构造器设为 private。
      */
     private Bootstrap() {
+        // 私有构造器防止外部创建 Bootstrap 对象。
     }
 
     /**
@@ -41,18 +42,25 @@ public final class Bootstrap {
 
         // 注册 Listener。Context Listener 监听应用启动/停止，Request Listener 监听请求开始/结束。
         tomcat.addContextListener(new AppLifecycleListener());
+        // 注册请求级监听器，用来观察每个请求的开始和结束。
         tomcat.addRequestListener(new RequestLogListener());
 
         // 注册全局 Filter。Filter 的执行顺序就是注册顺序。
         tomcat.addFilter(new LoggingFilter());
+        // HeaderFilter 会给响应统一添加学习用响应头。
         tomcat.addFilter(new HeaderFilter());
 
         // 注册两个示例 Servlet。这里的 mapping 类似 web.xml 里的 url-pattern。
         tomcat.addServlet("/", "helloServlet", new HelloServlet());
+        // /echo 用于测试 GET/POST 参数回显。
         tomcat.addServlet("/echo", "echoServlet", new EchoServlet());
+        // /students 用于通过原生 JDBC 查询学生表。
         tomcat.addServlet("/students", "studentServlet", new StudentServlet());
+        // /teachers 用于通过原生 JDBC 查询老师表。
         tomcat.addServlet("/teachers", "teacherServlet", new TeacherServlet());
+        // /redis/get 用于通过原生 Socket Redis 协议读取 key。
         tomcat.addServlet("/redis/get", "redisGetServlet", new RedisGetServlet());
+        // /redis/set 用于通过原生 Socket Redis 协议设置 key。
         tomcat.addServlet("/redis/set", "redisSetServlet", new RedisSetServlet());
 
         // IDEA 或终端停止进程时，尽量优雅关闭 ServerSocket 和线程池。
@@ -60,6 +68,7 @@ public final class Bootstrap {
 
         // start 负责启动各层组件；await 负责阻塞主线程，让服务器一直运行。
         tomcat.start();
+        // 阻塞主线程，避免 main 方法结束导致进程退出。
         tomcat.await();
     }
 
@@ -75,17 +84,22 @@ public final class Bootstrap {
     private static int resolvePort(String[] args) {
         // 命令行示例：--port 9090
         for (int i = 0; i < args.length - 1; i++) {
+            // 找到 --port 参数时，读取它后面的一个值作为端口号。
             if ("--port".equals(args[i])) {
+                // 把字符串端口转换成 int。
                 return Integer.parseInt(args[i + 1]);
             }
         }
 
         // 环境变量示例：MIN_TOMCAT_PORT=9090
         String envPort = System.getenv("MIN_TOMCAT_PORT");
+        // 环境变量存在且不是空白时使用它。
         if (envPort != null && !envPort.isBlank()) {
+            // 把环境变量中的端口字符串转换成 int。
             return Integer.parseInt(envPort);
         }
 
+        // 命令行和环境变量都没配置时使用默认端口 8080。
         return 8080;
     }
 }

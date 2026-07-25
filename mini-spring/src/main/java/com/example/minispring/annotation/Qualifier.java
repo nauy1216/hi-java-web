@@ -18,7 +18,9 @@ import java.lang.annotation.Target;
  *   <li>构造器注入：标注在构造器参数上</li>
  * </ol>
  */
+// 运行时保留注解，容器解析字段或构造器参数时才能读取指定名称。
 @Retention(RetentionPolicy.RUNTIME)
+// @Qualifier 当前支持字段和参数两个位置。
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 public @interface Qualifier {
     /**
@@ -26,5 +28,6 @@ public @interface Qualifier {
      *
      * @return 要注入的 Bean 名称
      */
+    // value 保存要注入的 Bean 名称。
     String value();
 }

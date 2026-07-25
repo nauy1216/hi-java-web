@@ -12,6 +12,7 @@ import java.io.IOException;
  * <p>当前使用 Jackson 处理对象、集合、数组、Map、数字、布尔值和字符串等 JSON 输出。</p>
  */
 public class JsonReturnValueHandler implements ReturnValueHandler {
+    // 持有 JSON 序列化器，把 Controller 返回的对象转换为 JSON 文本。
     private final JacksonJsonSerializer serializer = new JacksonJsonSerializer();
 
     /**
@@ -25,8 +26,11 @@ public class JsonReturnValueHandler implements ReturnValueHandler {
      */
     @Override
     public boolean supportsReturnValue(Object returnValue, HandlerMethod handlerMethod) {
+        // 只有 @ResponseBody 场景才应该直接写 JSON 响应体。
         return handlerMethod.isResponseBody()
+                // String 返回值交给 StringReturnValueHandler 处理，避免字符串被加上 JSON 引号。
                 && !(returnValue instanceof String)
+                // ModelAndView 是视图模型，不应该被当成普通 JSON 对象返回。
                 && !ModelAndViewReturnValueHandler.isModelAndView(returnValue);
     }
 
@@ -44,8 +48,11 @@ public class JsonReturnValueHandler implements ReturnValueHandler {
                                   HandlerMethod handlerMethod,
                                   HttpServletRequest request,
                                   HttpServletResponse response) throws IOException {
+        // JSON 响应处理成功时返回 200。
         response.setStatus(HttpServletResponse.SC_OK);
+        // 明确告诉客户端响应体是 UTF-8 编码的 JSON。
         response.setContentType("application/json;charset=UTF-8");
+        // 序列化返回值并写入 HTTP 响应体。
         response.getWriter().write(serializer.toJson(returnValue));
     }
 }

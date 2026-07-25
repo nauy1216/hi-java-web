@@ -9,7 +9,9 @@ import com.example.minitomcat.core.LifecycleBase;
  * 并且只挂载一个 ROOT Context。</p>
  */
 public final class StandardHost extends LifecycleBase implements Container {
+    // Host 名称，当前固定为 localhost。
     private final String name;
+    // Host 下挂载的 Web 应用 Context。
     private final StandardContext context;
 
     /**
@@ -19,7 +21,9 @@ public final class StandardHost extends LifecycleBase implements Container {
      * @param context 挂载在该 Host 下的 Web 应用
      */
     public StandardHost(String name, StandardContext context) {
+        // 保存 Host 名称。
         this.name = name;
+        // 保存当前 Host 下的 Context。
         this.context = context;
     }
 
@@ -30,6 +34,7 @@ public final class StandardHost extends LifecycleBase implements Container {
      */
     @Override
     public String getName() {
+        // 返回 Host 名称。
         return name;
     }
 
@@ -40,6 +45,7 @@ public final class StandardHost extends LifecycleBase implements Container {
      * @return 匹配到的 Wrapper，找不到时返回 {@code null}
      */
     public StandardWrapper findWrapper(String path) {
+        // 当前只有一个 ROOT Context，所以直接委托给 context。
         return context.findWrapper(path);
     }
 

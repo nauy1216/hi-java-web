@@ -20,6 +20,7 @@ public class ModelAndViewReturnValueHandler implements ReturnValueHandler {
      * @return 是 ModelAndView 返回 true
      */
     static boolean isModelAndView(Object returnValue) {
+        // 使用 instanceof 判断返回值是否为 ModelAndView 类型。
         return returnValue instanceof ModelAndView;
     }
 
@@ -33,9 +34,13 @@ public class ModelAndViewReturnValueHandler implements ReturnValueHandler {
     static void exposeModelAndView(ModelAndView modelAndView,
                                    HttpServletRequest request,
                                    HttpServletResponse response) {
+        // 把完整 ModelAndView 保存到 request，后续视图解析器可以直接读取。
         request.setAttribute(ModelAndView.REQUEST_ATTRIBUTE, modelAndView);
+        // 单独保存视图名，方便测试或后续渲染阶段读取。
         request.setAttribute(ModelAndView.VIEW_NAME_ATTRIBUTE, modelAndView.getViewName());
+        // 单独保存模型数据，方便页面模板或测试读取。
         request.setAttribute(ModelAndView.MODEL_ATTRIBUTE, modelAndView.getModel());
+        // ModelAndView 被正确处理时，请求本身是成功的。
         response.setStatus(HttpServletResponse.SC_OK);
     }
 
@@ -48,6 +53,7 @@ public class ModelAndViewReturnValueHandler implements ReturnValueHandler {
      */
     @Override
     public boolean supportsReturnValue(Object returnValue, HandlerMethod handlerMethod) {
+        // 只有返回值本身是 ModelAndView 时才由当前处理器处理。
         return isModelAndView(returnValue);
     }
 
@@ -64,6 +70,7 @@ public class ModelAndViewReturnValueHandler implements ReturnValueHandler {
                                   HandlerMethod handlerMethod,
                                   HttpServletRequest request,
                                   HttpServletResponse response) {
+        // 把通用 Object 返回值强制转换成 ModelAndView。
         exposeModelAndView((ModelAndView) returnValue, request, response);
     }
 }

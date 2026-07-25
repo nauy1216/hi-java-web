@@ -17,5 +17,6 @@ public interface DisposableBean {
      *
      * @throws Exception 销毁过程中发生异常时抛出
      */
+    // 容器关闭时会调用这个方法释放资源。
     void destroy() throws Exception;
 }

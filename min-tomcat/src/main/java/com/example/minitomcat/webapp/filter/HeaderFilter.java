@@ -20,7 +20,9 @@ public final class HeaderFilter implements Filter {
      */
     @Override
     public void doFilter(HttpRequest request, HttpResponse response, FilterChain chain) throws Exception {
+        // 给所有响应添加统一 Header。
         response.setHeader("X-Mini-Tomcat", "filter-enabled");
+        // 继续执行下一个 Filter 或最终 Servlet。
         chain.doFilter(request, response);
     }
 }

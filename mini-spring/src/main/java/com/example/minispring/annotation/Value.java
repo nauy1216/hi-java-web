@@ -11,7 +11,9 @@ import java.lang.annotation.Target;
  * <p>支持 {@code ${key}} 和 {@code ${key:defaultValue}} 两种形式。
  * 底层通过 Environment 读取配置，并通过 ConversionService 转换成字段类型。</p>
  */
+// 运行时保留注解，容器做字段注入时才能读取配置表达式。
 @Retention(RetentionPolicy.RUNTIME)
+// @Value 当前只支持标在字段上。
 @Target(ElementType.FIELD)
 public @interface Value {
     /**
@@ -19,5 +21,6 @@ public @interface Value {
      *
      * @return 配置表达式
      */
+    // value 保存 ${...} 形式的配置占位符。
     String value();
 }

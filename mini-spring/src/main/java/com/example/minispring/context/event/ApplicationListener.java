@@ -14,5 +14,6 @@ public interface ApplicationListener<E extends ApplicationEvent> {
      *
      * @param event 事件对象
      */
+    // 容器发布匹配事件时，会同步调用这个方法。
     void onApplicationEvent(E event);
 }

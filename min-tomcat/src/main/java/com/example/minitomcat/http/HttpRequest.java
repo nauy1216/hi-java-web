@@ -59,12 +59,19 @@ public final class HttpRequest {
                 String protocol,
                 Map<String, String> headers,
                 byte[] body) {
+        // 保存请求方法。
         this.method = method;
+        // 保存原始请求目标。
         this.requestTarget = requestTarget;
+        // 保存解码后的路径。
         this.path = path;
+        // 保存原始 query string。
         this.queryString = queryString;
+        // 保存 HTTP 协议版本。
         this.protocol = protocol;
+        // 保存请求头 Map。
         this.headers = headers;
+        // 保存请求体字节。
         this.body = body;
     }
 
@@ -74,6 +81,7 @@ public final class HttpRequest {
      * @return GET 或 POST
      */
     public String getMethod() {
+        // 返回请求方法。
         return method;
     }
 
@@ -83,6 +91,7 @@ public final class HttpRequest {
      * @return 例如 {@code /echo?name=codex}
      */
     public String getRequestTarget() {
+        // 返回原始请求目标。
         return requestTarget;
     }
 
@@ -92,6 +101,7 @@ public final class HttpRequest {
      * @return 不包含 query string 的路径，例如 {@code /echo}
      */
     public String getPath() {
+        // 返回不含 query string 的请求路径。
         return path;
     }
 
@@ -101,6 +111,7 @@ public final class HttpRequest {
      * @return 问号后的字符串；没有 query 时返回空字符串
      */
     public String getQueryString() {
+        // 返回原始 query string。
         return queryString;
     }
 
@@ -110,6 +121,7 @@ public final class HttpRequest {
      * @return 例如 {@code HTTP/1.1}
      */
     public String getProtocol() {
+        // 返回 HTTP 协议版本。
         return protocol;
     }
 
@@ -120,7 +132,9 @@ public final class HttpRequest {
      * @return Header 值；不存在时返回 {@code null}
      */
     public String getHeader(String name) {
+        // null Header 名没有意义，直接返回 null。
         if (name == null) {
+            // 返回 null 表示没有这个请求头。
             return null;
         }
         // HTTP Header 名大小写不敏感，所以查询时同样转小写。
@@ -133,6 +147,7 @@ public final class HttpRequest {
      * @return 不可修改的 Header 映射
      */
     public Map<String, String> getHeaders() {
+        // 返回只读 Header Map，避免业务代码修改请求对象内部状态。
         return Collections.unmodifiableMap(headers);
     }
 
@@ -143,8 +158,11 @@ public final class HttpRequest {
      * @return 第一个参数值；不存在时返回 {@code null}
      */
     public String getParameter(String name) {
+        // 取出参数名对应的所有值。
         List<String> values = parameters.get(name);
+        // 参数不存在或没有值时返回 null。
         if (values == null || values.isEmpty()) {
+            // 返回 null 模拟 Servlet API 常见行为。
             return null;
         }
         // 与 Servlet API 类似，getParameter 返回第一个值。
@@ -158,10 +176,14 @@ public final class HttpRequest {
      * @return 参数值列表；不存在时返回空列表
      */
     public List<String> getParameterValues(String name) {
+        // 取出参数名对应的所有值。
         List<String> values = parameters.get(name);
+        // 参数不存在时返回空列表。
         if (values == null) {
+            // 返回不可变空列表。
             return List.of();
         }
+        // 返回只读参数值列表。
         return Collections.unmodifiableList(values);
     }
 
@@ -173,9 +195,12 @@ public final class HttpRequest {
     public Map<String, List<String>> getParameters() {
         // 返回不可变快照，避免 Servlet 直接修改请求内部状态。
         Map<String, List<String>> snapshot = new LinkedHashMap<>();
+        // 遍历内部参数表。
         for (Map.Entry<String, List<String>> entry : parameters.entrySet()) {
+            // 每个参数值列表也包装成只读列表。
             snapshot.put(entry.getKey(), Collections.unmodifiableList(entry.getValue()));
         }
+        // 返回只读 Map。
         return Collections.unmodifiableMap(snapshot);
     }
 
@@ -185,6 +210,7 @@ public final class HttpRequest {
      * @return 请求体文本
      */
     public String getBody() {
+        // 把请求体字节按 UTF-8 转成字符串。
         return new String(body, StandardCharsets.UTF_8);
     }
 
@@ -194,6 +220,7 @@ public final class HttpRequest {
      * @return 请求体字节数组副本
      */
     public byte[] getBodyBytes() {
+        // 返回副本，避免业务代码修改内部 byte[]。
         return body.clone();
     }
 

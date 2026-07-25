@@ -13,6 +13,7 @@ public class BadRequestException extends RuntimeException {
      * @param message 异常说明
      */
     public BadRequestException(String message) {
+        // 把异常说明交给 RuntimeException 保存，后续可以通过 getMessage() 读取。
         super(message);
     }
 
@@ -23,6 +24,7 @@ public class BadRequestException extends RuntimeException {
      * @param cause 原始异常
      */
     public BadRequestException(String message, Throwable cause) {
+        // 同时保存异常说明和原始异常，方便定位真正失败原因。
         super(message, cause);
     }
 }

@@ -13,6 +13,7 @@ public interface RequestListener {
      * @throws Exception 监听器处理失败时抛出
      */
     default void requestInitialized(RequestEvent event) throws Exception {
+        // 默认不处理请求开始事件，具体 Listener 可以按需覆盖。
     }
 
     /**
@@ -22,5 +23,6 @@ public interface RequestListener {
      * @throws Exception 监听器处理失败时抛出
      */
     default void requestDestroyed(RequestEvent event) throws Exception {
+        // 默认不处理请求结束事件，具体 Listener 可以按需覆盖。
     }
 }

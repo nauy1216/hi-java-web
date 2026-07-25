@@ -16,6 +16,7 @@ public interface Filter {
      * @throws Exception 初始化失败时抛出
      */
     default void init() throws Exception {
+        // 默认没有初始化逻辑，具体 Filter 可以按需覆盖。
     }
 
     /**
@@ -29,6 +30,7 @@ public interface Filter {
      * @param chain 当前请求的过滤器链
      * @throws Exception 处理失败时抛出
      */
+    // 处理请求，并通过 chain 决定是否继续执行后续 Filter 或 Servlet。
     void doFilter(HttpRequest request, HttpResponse response, FilterChain chain) throws Exception;
 
     /**
@@ -37,5 +39,6 @@ public interface Filter {
      * @throws Exception 资源释放失败时抛出
      */
     default void destroy() throws Exception {
+        // 默认没有销毁逻辑，具体 Filter 可以按需覆盖。
     }
 }

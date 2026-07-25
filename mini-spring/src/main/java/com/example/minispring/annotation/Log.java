@@ -13,7 +13,9 @@ import java.lang.annotation.Target;
  *
  * <p>mini-spring 当前通过 JDK 动态代理实现 AOP，所以被增强的 Bean 必须实现至少一个接口。</p>
  */
+// 运行时保留注解，BeanPostProcessor 才能判断类或方法是否需要 AOP 增强。
 @Retention(RetentionPolicy.RUNTIME)
+// @Log 可以标在类上，也可以标在方法上。
 @Target({ElementType.TYPE, ElementType.METHOD})
 public @interface Log {
 }

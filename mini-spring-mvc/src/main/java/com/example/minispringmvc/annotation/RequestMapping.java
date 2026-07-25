@@ -17,7 +17,9 @@ import java.lang.annotation.Target;
  *   <li>标在方法上：表示具体接口路径，例如 {@code /hello}</li>
  * </ul>
  */
+// 运行时保留注解，HandlerMapping 才能通过反射解析请求路径。
 @Retention(RetentionPolicy.RUNTIME)
+// 允许标在类上作为路径前缀，也允许标在方法上作为具体接口。
 @Target({ElementType.TYPE, ElementType.METHOD})
 public @interface RequestMapping {
     /**
@@ -28,6 +30,7 @@ public @interface RequestMapping {
      *
      * @return 请求路径
      */
+    // 保存请求路径，默认空字符串表示当前层级没有额外路径。
     String value() default "";
 
     /**
@@ -38,5 +41,6 @@ public @interface RequestMapping {
      *
      * @return 支持的请求方法
      */
+    // 保存支持的 HTTP 方法，空数组由 HandlerMapping 解释为支持全部方法。
     RequestMethod[] method() default {};
 }

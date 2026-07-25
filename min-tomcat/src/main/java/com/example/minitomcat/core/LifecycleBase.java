@@ -18,8 +18,10 @@ public abstract class LifecycleBase implements Lifecycle {
     public final synchronized void start() throws Exception {
         // 避免重复启动同一个组件，例如重复 bind 端口。
         if (running) {
+            // 已经运行时直接返回。
             return;
         }
+        // 先标记运行中，让子类启动逻辑可以通过 isRunning 看到状态。
         running = true;
         try {
             // 真正的启动步骤交给子类完成。
@@ -38,9 +40,12 @@ public abstract class LifecycleBase implements Lifecycle {
     public final synchronized void stop() throws Exception {
         // 未启动的组件不需要停止。
         if (!running) {
+            // 没有运行时直接返回。
             return;
         }
+        // 先标记为停止，让循环线程可以尽快退出。
         running = false;
+        // 执行子类自己的停止逻辑。
         stopInternal();
     }
 
@@ -51,6 +56,7 @@ public abstract class LifecycleBase implements Lifecycle {
      */
     @Override
     public final boolean isRunning() {
+        // 返回当前运行状态。
         return running;
     }
 
@@ -63,5 +69,6 @@ public abstract class LifecycleBase implements Lifecycle {
      * 子类可选择实现自己的停止细节。默认没有额外动作。
      */
     protected void stopInternal() throws Exception {
+        // 默认没有停止动作，子类需要时再覆盖。
     }
 }

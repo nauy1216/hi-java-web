@@ -11,7 +11,9 @@ import java.lang.annotation.Target;
  * <p>{@code @PostMapping("/students")} 等价于
  * {@code @RequestMapping(value = "/students", method = RequestMethod.POST)}。</p>
  */
+// 运行时保留注解，HandlerMapping 才能通过反射发现 POST 接口。
 @Retention(RetentionPolicy.RUNTIME)
+// @PostMapping 只允许标在 Controller 方法上。
 @Target(ElementType.METHOD)
 public @interface PostMapping {
     /**
@@ -19,5 +21,6 @@ public @interface PostMapping {
      *
      * @return 请求路径
      */
+    // 保存 POST 接口路径。
     String value() default "";
 }

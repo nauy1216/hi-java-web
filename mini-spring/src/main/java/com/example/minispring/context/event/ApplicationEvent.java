@@ -12,7 +12,9 @@ import java.time.Instant;
  * 复杂处理逻辑应该放到 {@link ApplicationListener} 监听器里。</p>
  */
 public abstract class ApplicationEvent {
+    // 保存事件源，表示是谁触发或发布了这个事件。
     private final Object source;
+    // 保存事件创建时间，方便观察事件发生顺序。
     private final Instant timestamp;
 
     /**
@@ -21,7 +23,9 @@ public abstract class ApplicationEvent {
      * @param source 事件源，表示是谁发布了这个事件
      */
     protected ApplicationEvent(Object source) {
+        // 记录调用方传入的事件源。
         this.source = source;
+        // 记录当前时间作为事件创建时间。
         this.timestamp = Instant.now();
     }
 
@@ -31,6 +35,7 @@ public abstract class ApplicationEvent {
      * @return 事件源对象
      */
     public Object getSource() {
+        // 返回事件源对象。
         return source;
     }
 
@@ -40,6 +45,7 @@ public abstract class ApplicationEvent {
      * @return 事件创建时间
      */
     public Instant getTimestamp() {
+        // 返回事件创建时间。
         return timestamp;
     }
 }

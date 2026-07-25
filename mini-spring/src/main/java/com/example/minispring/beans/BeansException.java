@@ -10,6 +10,7 @@ public final class BeansException extends RuntimeException {
      * @param message 异常说明
      */
     public BeansException(String message) {
+        // 把异常说明交给 RuntimeException 保存。
         super(message);
     }
 
@@ -20,6 +21,7 @@ public final class BeansException extends RuntimeException {
      * @param cause 原始异常
      */
     public BeansException(String message, Throwable cause) {
+        // 同时保存异常说明和原始异常。
         super(message, cause);
     }
 }
