@@ -40,6 +40,9 @@ tasks.named('test') {
     // 启用 JUnit 5 平台。
     useJUnitPlatform()
 
+    // 固定测试 JVM 编码，避免 SQL 日志里的中文参数在某些终端中显示成问号。
+    jvmArgs '-Dfile.encoding=UTF-8'
+
     // 展示测试通过、跳过、失败，方便学习时观察。
     testLogging {
         events 'passed', 'failed', 'skipped'
