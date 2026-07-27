@@ -1,0 +1,22 @@
+<configuration>
+    <!-- 控制台输出器：把 MyBatis SQL 日志打印到终端。 -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <!-- 日志格式配置。 -->
+        <encoder>
+            <!-- 时间、级别、线程、logger 名称和日志内容。 -->
+            <pattern>%d{HH:mm:ss.SSS} %-5level [%thread] %logger{48} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- MyBatis 会在 Mapper logger 上打印 Preparing、Parameters、Total 等 SQL 执行信息。 -->
+    <logger name="com.example.mybatisexample.mapper" level="DEBUG"/>
+
+    <!-- MyBatis 事务和连接相关日志。 -->
+    <logger name="org.apache.ibatis.transaction" level="DEBUG"/>
+
+    <!-- 默认日志级别保持克制，避免测试输出太吵。 -->
+    <root level="WARN">
+        <!-- 使用控制台输出。 -->
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

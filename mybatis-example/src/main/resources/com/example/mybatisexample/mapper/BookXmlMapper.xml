@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mybatisexample.mapper.BookXmlMapper">
+    <!-- resultMap 用来说明数据库列和 Java 属性如何映射。 -->
+    <resultMap id="BookResultMap" type="Book">
+        <!-- id 标记主键列。 -->
+        <id column="id" property="id"/>
+
+        <!-- result 标记普通字段。 -->
+        <result column="isbn" property="isbn"/>
+        <result column="title" property="title"/>
+        <result column="subtitle" property="subtitle"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="publisher_id" property="publisherId"/>
+        <result column="publish_date" property="publishDate"/>
+        <result column="language" property="language"/>
+        <result column="edition" property="edition"/>
+        <result column="price" property="price"/>
+        <result column="pages" property="pages"/>
+        <result column="description" property="description"/>
+        <result column="cover_url" property="coverUrl"/>
+        <result column="status" property="status"/>
+    </resultMap>
+
+    <!-- 图书查询字段片段，include 可以复用这段 SQL。 -->
+    <sql id="BookColumns">
+        id, isbn, title, subtitle, category_id, publisher_id, publish_date,
+        language, edition, price, pages, description, cover_url, status
+    </sql>
+
+    <!-- insert 演示新增数据和自增主键回填。 -->
+    <insert id="insert" parameterType="Book" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO book (
+          isbn, title, subtitle, category_id, publisher_id, publish_date,
+          language, edition, price, pages, description, cover_url, status
+        )
+        VALUES (
+          #{isbn}, #{title}, #{subtitle}, #{categoryId}, #{publisherId}, #{publishDate},
+          #{language}, #{edition}, #{price}, #{pages}, #{description}, #{coverUrl}, #{status}
+        )
+    </insert>
+
+    <!-- selectOne 场景：按主键查询一行。 -->
+    <select id="selectById" parameterType="long" resultMap="BookResultMap">
+        SELECT
+        <include refid="BookColumns"/>
+        FROM book
+        WHERE id = #{id}
+    </select>
+
+    <!-- selectOne 场景：按唯一 ISBN 查询一行。 -->
+    <select id="selectByIsbn" parameterType="string" resultMap="BookResultMap">
+        SELECT
+        <include refid="BookColumns"/>
+        FROM book
+        WHERE isbn = #{isbn}
+    </select>
+
+    <!-- 多参数查询需要配合 @Param 使用。 -->
+    <select id="selectByTitleKeyword" resultMap="BookResultMap">
+        SELECT
+        <include refid="BookColumns"/>
+        FROM book
+        WHERE title LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 动态 SQL：where 会自动处理开头多余的 AND。 -->
+    <select id="search" parameterType="BookSearchCondition" resultMap="BookResultMap">
+        SELECT
+        <include refid="BookColumns"/>
+        FROM book
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (title LIKE CONCAT('%', #{keyword}, '%') OR isbn LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="categoryId != null">
+                AND category_id = #{categoryId}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="minPrice != null">
+                AND price &gt;= #{minPrice}
+            </if>
+            <if test="maxPrice != null">
+                AND price &lt;= #{maxPrice}
+            </if>
+        </where>
+        ORDER BY id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- JOIN 查询：把多张表查询成一个展示对象。 -->
+    <select id="selectBookDetails" resultType="BookDetail">
+        SELECT b.id AS book_id,
+               b.isbn,
+               b.title,
+               c.category_name,
+               p.publisher_name,
+               GROUP_CONCAT(DISTINCT a.author_name ORDER BY ba.author_order SEPARATOR ', ') AS authors,
+               b.price,
+               COUNT(CASE WHEN bc.status = 'available' THEN 1 END) AS available_copy_count
+        FROM book b
+        JOIN book_category c ON c.id = b.category_id
+        JOIN publisher p ON p.id = b.publisher_id
+        LEFT JOIN book_author ba ON ba.book_id = b.id
+        LEFT JOIN author a ON a.id = ba.author_id
+        LEFT JOIN book_copy bc ON bc.book_id = b.id
+        WHERE b.title LIKE CONCAT('%', #{keyword}, '%')
+        GROUP BY b.id, b.isbn, b.title, c.category_name, p.publisher_name, b.price
+        ORDER BY b.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- GROUP BY 聚合统计。 -->
+    <select id="countByCategory" resultType="CategoryBookCount">
+        SELECT c.id AS category_id,
+               c.category_name,
+               COUNT(b.id) AS book_count
+        FROM book_category c
+        LEFT JOIN book b ON b.category_id = c.id
+        GROUP BY c.id, c.category_name
+        HAVING COUNT(b.id) &gt; 0
+        ORDER BY book_count DESC, c.id ASC
+    </select>
+
+    <!-- selectMap 场景：Java 接口上通过 @MapKey 指定 Map 的 key。 -->
+    <select id="selectPublishedBookMap" resultMap="BookResultMap">
+        SELECT
+        <include refid="BookColumns"/>
+        FROM book
+        WHERE status = 'published'
+        ORDER BY id ASC
+        LIMIT 20
+    </select>
+
+    <!-- update 演示修改数据。 -->
+    <update id="updatePriceByIsbn">
+        UPDATE book
+        SET price = #{price}
+        WHERE isbn = #{isbn}
+    </update>
+
+    <!-- delete 演示删除数据。 -->
+    <delete id="deleteByIsbn" parameterType="string">
+        DELETE FROM book
+        WHERE isbn = #{isbn}
+    </delete>
+
+    <!-- 测试辅助查询：确认初始化数据是否存在。 -->
+    <select id="countBookRowsForTest" resultType="long">
+        SELECT COUNT(*)
+        FROM book
+    </select>
+</mapper>

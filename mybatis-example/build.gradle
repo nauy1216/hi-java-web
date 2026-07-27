@@ -1,0 +1,59 @@
+plugins {
+    // java 插件提供 compileJava、test 等基础任务。
+    id 'java'
+}
+
+repositories {
+    // MyBatis、MySQL 驱动、JUnit、SLF4J、Logback 都从 Maven Central 下载。
+    mavenCentral()
+}
+
+dependencies {
+    // MyBatis 核心依赖，提供 SqlSession、Mapper、XML 映射、动态 SQL 等能力。
+    implementation 'org.mybatis:mybatis:3.5.19'
+
+    // MySQL 5.6 可使用的 JDBC 驱动。
+    runtimeOnly 'mysql:mysql-connector-java:5.1.49'
+
+    // SLF4J 是日志门面，MyBatis 会通过它输出 SQL 日志。
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+
+    // Logback 是 SLF4J 的运行时实现，负责把 SQL 日志输出到控制台。
+    runtimeOnly 'ch.qos.logback:logback-classic:1.5.6'
+
+    // 使用 JUnit 5 编写 MyBatis 集成测试。
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+
+    // Gradle 运行 JUnit 5 时需要 JUnit Platform Launcher。
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+java {
+    // 使用 JDK 17，和当前工作区保持一致。
+    sourceCompatibility = JavaVersion.VERSION_17
+
+    // 编译出的字节码也面向 JDK 17。
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // 源码和注释中包含中文，统一使用 UTF-8。
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    // 启用 JUnit 5 平台。
+    useJUnitPlatform()
+
+    // 固定测试 JVM 编码，减少中文日志乱码概率。
+    jvmArgs '-Dfile.encoding=UTF-8'
+
+    // 展示测试通过、跳过、失败。
+    testLogging {
+        // 输出测试事件，方便看到每个学习用例是否执行。
+        events 'passed', 'failed', 'skipped'
+
+        // 打开标准输出，这样 MyBatis SQL 日志能直接显示在 Gradle 控制台。
+        showStandardStreams = true
+    }
+}

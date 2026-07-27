@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE configuration
+        PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+    <!-- 引入数据库连接属性，默认读取 classpath 下的 db.properties。 -->
+    <properties resource="db.properties"/>
+
+    <!-- settings 用来配置 MyBatis 的全局行为。 -->
+    <settings>
+        <!-- 使用 SLF4J 输出日志，Logback 会接住并打印 SQL。 -->
+        <setting name="logImpl" value="SLF4J"/>
+
+        <!-- 开启下划线转驼峰，例如 book_id 自动映射到 bookId。 -->
+        <setting name="mapUnderscoreToCamelCase" value="true"/>
+
+        <!-- 延迟加载不是本示例重点，先关闭，避免初学时行为不直观。 -->
+        <setting name="lazyLoadingEnabled" value="false"/>
+    </settings>
+
+    <!-- typeAliases 可以给 Java 类型起短名字，XML 里不用写完整包名。 -->
+    <typeAliases>
+        <!-- 扫描 model 包下所有模型类。 -->
+        <package name="com.example.mybatisexample.model"/>
+    </typeAliases>
+
+    <!-- environments 表示数据库环境，可以配置 development、test、production 等多个环境。 -->
+    <environments default="development">
+        <!-- development 是当前默认使用的本地学习环境。 -->
+        <environment id="development">
+            <!-- JDBC 事务管理器：事务由 MyBatis 直接调用 Connection commit/rollback 控制。 -->
+            <transactionManager type="JDBC"/>
+
+            <!-- POOLED 数据源：MyBatis 内置简单连接池，学习阶段够用。 -->
+            <dataSource type="POOLED">
+                <!-- MySQL JDBC 驱动类。 -->
+                <property name="driver" value="com.mysql.jdbc.Driver"/>
+
+                <!-- JDBC URL。 -->
+                <property name="url" value="${jdbc.url}"/>
+
+                <!-- 数据库用户名。 -->
+                <property name="username" value="${jdbc.username}"/>
+
+                <!-- 数据库密码。 -->
+                <property name="password" value="${jdbc.password}"/>
+            </dataSource>
+        </environment>
+    </environments>
+
+    <!-- mappers 注册 Mapper XML 和 Mapper 注解接口。 -->
+    <mappers>
+        <!-- 注册 XML Mapper。 -->
+        <mapper resource="com/example/mybatisexample/mapper/BookXmlMapper.xml"/>
+
+        <!-- 注册批处理 XML Mapper。 -->
+        <mapper resource="com/example/mybatisexample/mapper/BookTagMapper.xml"/>
+
+        <!-- 注册注解 Mapper。 -->
+        <mapper class="com.example.mybatisexample.mapper.ReaderAnnotationMapper"/>
+    </mappers>
+</configuration>

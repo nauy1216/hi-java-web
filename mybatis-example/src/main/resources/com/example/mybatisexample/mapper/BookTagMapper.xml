@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mybatisexample.mapper.BookTagMapper">
+    <!-- foreach 批量拼接 VALUES，用来演示 MyBatis 批量插入。 -->
+    <insert id="batchInsert">
+        INSERT INTO book_tag (tag_code, tag_name, status)
+        VALUES
+        <foreach collection="tags" item="tag" separator=",">
+            (#{tag.tagCode}, #{tag.tagName}, #{tag.status})
+        </foreach>
+    </insert>
+
+    <!-- 按编码前缀删除测试标签。 -->
+    <delete id="deleteByCodePrefix" parameterType="string">
+        DELETE FROM book_tag
+        WHERE tag_code LIKE CONCAT(#{tagCodePrefix}, '%')
+    </delete>
+
+    <!-- 按编码前缀统计测试标签。 -->
+    <select id="countByCodePrefix" parameterType="string" resultType="long">
+        SELECT COUNT(*)
+        FROM book_tag
+        WHERE tag_code LIKE CONCAT(#{tagCodePrefix}, '%')
+    </select>
+</mapper>
