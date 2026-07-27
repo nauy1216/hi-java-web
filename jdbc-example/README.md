@@ -161,6 +161,49 @@ jdbc-example
 
 统一创建 `Connection`。学习 JDBC 时先用这种简单工厂即可，后面学到连接池时再替换成 HikariCP、Druid 等。
 
+常用方法：
+
+- `getConnection()`：获取一个普通连接，适合最基础的 JDBC 示例。
+- `getReadOnlyConnection()`：获取只读连接，适合查询场景。
+- `getManualCommitConnection()`：获取 `autoCommit=false` 的连接，适合手动练习事务。
+- `canConnect()`：检查数据库能不能连上。
+- `describeConnection()`：查看当前连接目标，不会打印密码。
+- `executeWithConnection()`：用回调方式执行普通 JDBC 代码，方法结束自动关闭连接。
+- `executeReadOnly()`：用回调方式执行只读查询，方法结束自动关闭连接。
+- `executeInTransaction()`：用回调方式执行事务，成功自动 `commit()`，失败自动 `rollback()`。
+- `closeQuietly()`：演示老式 `finally` 关闭连接时的安全关闭写法。
+
+普通连接写法：
+
+```java
+try (Connection connection = JdbcConnectionFactory.getConnection()) {
+    // 使用 connection 创建 PreparedStatement。
+}
+```
+
+只读查询写法：
+
+```java
+Long count = JdbcConnectionFactory.executeReadOnly(connection -> {
+    try (PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM book");
+         ResultSet rs = statement.executeQuery()) {
+        rs.next();
+        return rs.getLong(1);
+    }
+});
+```
+
+事务模板写法：
+
+```java
+JdbcConnectionFactory.executeInTransaction(connection -> {
+    // 这里可以执行多条 SQL。
+    // 全部成功时，executeInTransaction 会 commit。
+    // 抛出 SQLException 或 RuntimeException 时，executeInTransaction 会 rollback。
+    return null;
+});
+```
+
 `JdbcSqlLogger`
 
 统一打印 SQL 日志。DAO 里执行 SQL 前调用 `before()`，执行后调用 `afterQuery()`、`afterUpdate()` 或 `afterBatch()`。
