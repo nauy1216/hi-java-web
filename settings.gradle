@@ -15,3 +15,6 @@ include 'mini-spring-mvc'
 
 // 注册 mini-spring-mvc-example 子项目：使用 mini-spring 与 mini-spring-mvc 开发 RESTful API 示例。
 include 'mini-spring-mvc-example'
+
+// 注册 jdbc-example 子项目：使用原生 JDBC 操作 library_system 数据库。
+include 'jdbc-example'
