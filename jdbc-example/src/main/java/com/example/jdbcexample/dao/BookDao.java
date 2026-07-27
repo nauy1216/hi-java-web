@@ -1,6 +1,7 @@
 package com.example.jdbcexample.dao;
 
 import com.example.jdbcexample.jdbc.JdbcConnectionFactory;
+import com.example.jdbcexample.jdbc.JdbcSqlLogger;
 import com.example.jdbcexample.model.Book;
 
 import java.math.BigDecimal;
@@ -41,7 +42,12 @@ public class BookDao {
         try (Connection connection = JdbcConnectionFactory.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             bindBookForInsert(statement, book);
-            statement.executeUpdate();
+            long startNanos = JdbcSqlLogger.before(sql, book.getIsbn(), book.getTitle(), book.getSubtitle(),
+                    book.getCategoryId(), book.getPublisherId(), book.getPublishDate(), book.getLanguage(),
+                    book.getEdition(), book.getPrice(), book.getPages(), book.getDescription(), book.getCoverUrl(),
+                    book.getStatus());
+            int rows = statement.executeUpdate();
+            JdbcSqlLogger.afterUpdate(startNanos, rows);
             try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
                 if (generatedKeys.next()) {
                     return generatedKeys.getLong(1);
@@ -69,10 +75,13 @@ public class BookDao {
         try (Connection connection = JdbcConnectionFactory.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, id);
+            long startNanos = JdbcSqlLogger.before(sql, id);
             try (ResultSet rs = statement.executeQuery()) {
                 if (rs.next()) {
+                    JdbcSqlLogger.afterQuery(startNanos, 1);
                     return Optional.of(mapBook(rs));
                 }
+                JdbcSqlLogger.afterQuery(startNanos, 0);
                 return Optional.empty();
             }
         }
@@ -96,10 +105,13 @@ public class BookDao {
         try (Connection connection = JdbcConnectionFactory.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, isbn);
+            long startNanos = JdbcSqlLogger.before(sql, isbn);
             try (ResultSet rs = statement.executeQuery()) {
                 if (rs.next()) {
+                    JdbcSqlLogger.afterQuery(startNanos, 1);
                     return Optional.of(mapBook(rs));
                 }
+                JdbcSqlLogger.afterQuery(startNanos, 0);
                 return Optional.empty();
             }
         }
@@ -129,11 +141,13 @@ public class BookDao {
             statement.setString(1, "%" + keyword + "%");
             statement.setInt(2, limit);
             statement.setInt(3, offset);
+            long startNanos = JdbcSqlLogger.before(sql, "%" + keyword + "%", limit, offset);
             try (ResultSet rs = statement.executeQuery()) {
                 List<Book> books = new ArrayList<>();
                 while (rs.next()) {
                     books.add(mapBook(rs));
                 }
+                JdbcSqlLogger.afterQuery(startNanos, books.size());
                 return books;
             }
         }
@@ -153,7 +167,10 @@ public class BookDao {
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setBigDecimal(1, price);
             statement.setString(2, isbn);
-            return statement.executeUpdate();
+            long startNanos = JdbcSqlLogger.before(sql, price, isbn);
+            int rows = statement.executeUpdate();
+            JdbcSqlLogger.afterUpdate(startNanos, rows);
+            return rows;
         }
     }
 
@@ -171,7 +188,10 @@ public class BookDao {
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, status);
             statement.setString(2, isbn);
-            return statement.executeUpdate();
+            long startNanos = JdbcSqlLogger.before(sql, status, isbn);
+            int rows = statement.executeUpdate();
+            JdbcSqlLogger.afterUpdate(startNanos, rows);
+            return rows;
         }
     }
 
@@ -187,7 +207,10 @@ public class BookDao {
         try (Connection connection = JdbcConnectionFactory.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, isbn);
-            return statement.executeUpdate();
+            long startNanos = JdbcSqlLogger.before(sql, isbn);
+            int rows = statement.executeUpdate();
+            JdbcSqlLogger.afterUpdate(startNanos, rows);
+            return rows;
         }
     }
 
@@ -203,8 +226,10 @@ public class BookDao {
         try (Connection connection = JdbcConnectionFactory.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, status);
+            long startNanos = JdbcSqlLogger.before(sql, status);
             try (ResultSet rs = statement.executeQuery()) {
                 rs.next();
+                JdbcSqlLogger.afterQuery(startNanos, 1);
                 return rs.getLong(1);
             }
         }

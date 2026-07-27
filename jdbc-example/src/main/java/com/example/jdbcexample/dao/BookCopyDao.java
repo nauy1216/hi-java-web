@@ -1,6 +1,7 @@
 package com.example.jdbcexample.dao;
 
 import com.example.jdbcexample.jdbc.JdbcConnectionFactory;
+import com.example.jdbcexample.jdbc.JdbcSqlLogger;
 import com.example.jdbcexample.model.BookCopy;
 
 import java.sql.Connection;
@@ -28,12 +29,16 @@ public class BookCopyDao {
                 LIMIT 1
                 """;
         try (Connection connection = JdbcConnectionFactory.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet rs = statement.executeQuery()) {
-            if (rs.next()) {
-                return Optional.of(mapBookCopy(rs));
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            long startNanos = JdbcSqlLogger.before(sql);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (rs.next()) {
+                    JdbcSqlLogger.afterQuery(startNanos, 1);
+                    return Optional.of(mapBookCopy(rs));
+                }
+                JdbcSqlLogger.afterQuery(startNanos, 0);
+                return Optional.empty();
             }
-            return Optional.empty();
         }
     }
 

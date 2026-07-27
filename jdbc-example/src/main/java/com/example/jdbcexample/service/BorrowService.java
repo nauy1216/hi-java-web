@@ -1,6 +1,7 @@
 package com.example.jdbcexample.service;
 
 import com.example.jdbcexample.jdbc.JdbcConnectionFactory;
+import com.example.jdbcexample.jdbc.JdbcSqlLogger;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -30,14 +31,17 @@ public class BorrowService {
         try (Connection connection = JdbcConnectionFactory.getConnection()) {
             boolean oldAutoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
+            JdbcSqlLogger.transaction("BEGIN borrowBook");
             try {
                 ensureCopyAvailable(connection, bookCopyId);
                 long borrowRecordId = insertBorrowRecord(connection, borrowNo, readerId, bookCopyId, adminUserId);
                 updateCopyStatus(connection, bookCopyId, "borrowed");
                 connection.commit();
+                JdbcSqlLogger.transaction("COMMIT borrowBook");
                 return borrowRecordId;
             } catch (SQLException ex) {
                 connection.rollback();
+                JdbcSqlLogger.transaction("ROLLBACK borrowBook");
                 throw ex;
             } finally {
                 connection.setAutoCommit(oldAutoCommit);
@@ -56,16 +60,21 @@ public class BorrowService {
         try (Connection connection = JdbcConnectionFactory.getConnection()) {
             boolean oldAutoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
+            JdbcSqlLogger.transaction("BEGIN cleanupBorrow");
             try {
-                try (PreparedStatement statement = connection.prepareStatement(
-                        "DELETE FROM borrow_record WHERE borrow_no = ?")) {
+                String sql = "DELETE FROM borrow_record WHERE borrow_no = ?";
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
                     statement.setString(1, borrowNo);
-                    statement.executeUpdate();
+                    long startNanos = JdbcSqlLogger.before(sql, borrowNo);
+                    int rows = statement.executeUpdate();
+                    JdbcSqlLogger.afterUpdate(startNanos, rows);
                 }
                 updateCopyStatus(connection, bookCopyId, "available");
                 connection.commit();
+                JdbcSqlLogger.transaction("COMMIT cleanupBorrow");
             } catch (SQLException ex) {
                 connection.rollback();
+                JdbcSqlLogger.transaction("ROLLBACK cleanupBorrow");
                 throw ex;
             } finally {
                 connection.setAutoCommit(oldAutoCommit);
@@ -84,10 +93,13 @@ public class BorrowService {
         String sql = "SELECT status FROM book_copy WHERE id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, bookCopyId);
+            long startNanos = JdbcSqlLogger.before(sql, bookCopyId);
             try (ResultSet rs = statement.executeQuery()) {
                 if (!rs.next()) {
+                    JdbcSqlLogger.afterQuery(startNanos, 0);
                     throw new SQLException("Book copy does not exist: " + bookCopyId);
                 }
+                JdbcSqlLogger.afterQuery(startNanos, 1);
                 String status = rs.getString("status");
                 if (!"available".equals(status)) {
                     throw new SQLException("Book copy is not available: " + bookCopyId + ", status=" + status);
@@ -123,7 +135,9 @@ public class BorrowService {
             statement.setLong(2, readerId);
             statement.setLong(3, bookCopyId);
             statement.setLong(4, adminUserId);
-            statement.executeUpdate();
+            long startNanos = JdbcSqlLogger.before(sql, borrowNo, readerId, bookCopyId, adminUserId);
+            int rows = statement.executeUpdate();
+            JdbcSqlLogger.afterUpdate(startNanos, rows);
             try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
                 if (generatedKeys.next()) {
                     return generatedKeys.getLong(1);
@@ -146,7 +160,9 @@ public class BorrowService {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, status);
             statement.setLong(2, bookCopyId);
+            long startNanos = JdbcSqlLogger.before(sql, status, bookCopyId);
             int updatedRows = statement.executeUpdate();
+            JdbcSqlLogger.afterUpdate(startNanos, updatedRows);
             if (updatedRows != 1) {
                 throw new SQLException("Expected to update 1 book_copy row, actual=" + updatedRows);
             }

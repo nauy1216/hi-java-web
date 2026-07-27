@@ -12,6 +12,12 @@ dependencies {
     // 代码只使用 java.sql 原生 JDBC API；这个依赖提供 MySQL 5.6 可用的 JDBC 驱动实现。
     runtimeOnly 'mysql:mysql-connector-java:5.1.49'
 
+    // SLF4J 是日志门面，DAO 会用它打印 SQL 和参数。
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+
+    // Logback 是 SLF4J 的运行时实现，负责真正把 SQL 日志输出到控制台。
+    runtimeOnly 'ch.qos.logback:logback-classic:1.5.6'
+
     // 使用 JUnit 5 编写数据库访问测试。
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 
@@ -37,5 +43,6 @@ tasks.named('test') {
     // 展示测试通过、跳过、失败，方便学习时观察。
     testLogging {
         events 'passed', 'failed', 'skipped'
+        showStandardStreams = true
     }
 }
