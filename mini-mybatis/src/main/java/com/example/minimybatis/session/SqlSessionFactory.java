@@ -1,5 +1,7 @@
 package com.example.minimybatis.session;
 
+import com.example.minimybatis.mapping.Configuration;
+
 /**
  * mini-mybatis 的 SqlSession 工厂接口。
  *
@@ -12,4 +14,11 @@ public interface SqlSessionFactory {
      * @return SqlSession
      */
     SqlSession openSession();
+
+    /**
+     * 获取解析完成后的全局配置对象。
+     *
+     * @return 全局配置对象
+     */
+    Configuration getConfiguration();
 }

@@ -4,6 +4,8 @@ import com.example.minimybatis.builder.SqlSourceParser;
 import com.example.minimybatis.mapping.BoundSql;
 import com.example.minimybatis.mapping.MappedStatement;
 import com.example.minimybatis.mapping.ParameterMapping;
+import com.example.minimybatis.mapping.ResultMap;
+import com.example.minimybatis.mapping.ResultMapping;
 import com.example.minimybatis.reflection.ReflectionUtils;
 
 import java.sql.Connection;
@@ -37,7 +39,7 @@ public class SimpleExecutor {
         try (PreparedStatement statement = connection.prepareStatement(boundSql.getSql())) {
             bindParameters(statement, boundSql, parameter);
             try (ResultSet resultSet = statement.executeQuery()) {
-                return mapRows(resultSet, mappedStatement.getResultType());
+                return mapRows(resultSet, mappedStatement);
             }
         } catch (SQLException ex) {
             throw new IllegalStateException("Failed to execute query: " + mappedStatement.getStatementId(), ex);
@@ -55,9 +57,10 @@ public class SimpleExecutor {
     private void bindParameters(PreparedStatement statement, BoundSql boundSql, Object parameter) throws SQLException {
         List<ParameterMapping> parameterMappings = boundSql.getParameterMappings();
         for (int i = 0; i < parameterMappings.size(); i++) {
-            String propertyName = parameterMappings.get(i).getPropertyName();
+            ParameterMapping parameterMapping = parameterMappings.get(i);
+            String propertyName = parameterMapping.getPropertyName();
             Object value = ReflectionUtils.readParameterValue(parameter, propertyName);
-            statement.setObject(i + 1, value);
+            statement.setObject(parameterMapping.getIndex(), value);
         }
     }
 
@@ -65,24 +68,72 @@ public class SimpleExecutor {
      * 把 ResultSet 映射成 Java 对象列表。
      *
      * @param resultSet 查询结果集
-     * @param resultType 结果类型
+     * @param mappedStatement SQL 映射
      * @param <T> 结果类型
      * @return Java 对象列表
      * @throws SQLException 读取结果集失败时抛出
      */
-    private <T> List<T> mapRows(ResultSet resultSet, Class<?> resultType) throws SQLException {
+    private <T> List<T> mapRows(ResultSet resultSet, MappedStatement mappedStatement) throws SQLException {
         List<T> rows = new ArrayList<>();
         ResultSetMetaData metaData = resultSet.getMetaData();
         while (resultSet.next()) {
-            Object row = ReflectionUtils.createInstance(resultType);
-            for (int columnIndex = 1; columnIndex <= metaData.getColumnCount(); columnIndex++) {
-                String columnLabel = metaData.getColumnLabel(columnIndex);
-                Object value = resultSet.getObject(columnIndex);
-                ReflectionUtils.writeProperty(row, columnLabel, value);
-            }
+            Object row = ReflectionUtils.createInstance(mappedStatement.getResultType());
+            writeRowProperties(resultSet, metaData, mappedStatement, row);
             rows.add(castRow(row));
         }
         return rows;
+    }
+
+    /**
+     * 根据 resultMap 或默认列名规则写入一行数据。
+     *
+     * @param resultSet 查询结果集
+     * @param metaData 结果集元数据
+     * @param mappedStatement SQL 映射
+     * @param row 当前行对象
+     * @throws SQLException 读取字段失败时抛出
+     */
+    private void writeRowProperties(ResultSet resultSet,
+                                    ResultSetMetaData metaData,
+                                    MappedStatement mappedStatement,
+                                    Object row) throws SQLException {
+        ResultMap resultMap = mappedStatement.getResultMap();
+        if (resultMap != null) {
+            writeRowByResultMap(resultSet, resultMap, row);
+            return;
+        }
+        writeRowByColumnLabels(resultSet, metaData, row);
+    }
+
+    /**
+     * 使用 resultMap 的 column -> property 规则写入一行数据。
+     *
+     * @param resultSet 查询结果集
+     * @param resultMap resultMap 映射
+     * @param row 当前行对象
+     * @throws SQLException 读取字段失败时抛出
+     */
+    private void writeRowByResultMap(ResultSet resultSet, ResultMap resultMap, Object row) throws SQLException {
+        for (ResultMapping resultMapping : resultMap.getResultMappings()) {
+            Object value = resultSet.getObject(resultMapping.getColumn());
+            ReflectionUtils.writePropertyByName(row, resultMapping.getProperty(), value);
+        }
+    }
+
+    /**
+     * 使用默认规则写入一行数据：数据库下划线列名会映射成 Java 驼峰属性名。
+     *
+     * @param resultSet 查询结果集
+     * @param metaData 结果集元数据
+     * @param row 当前行对象
+     * @throws SQLException 读取字段失败时抛出
+     */
+    private void writeRowByColumnLabels(ResultSet resultSet, ResultSetMetaData metaData, Object row) throws SQLException {
+        for (int columnIndex = 1; columnIndex <= metaData.getColumnCount(); columnIndex++) {
+            String columnLabel = metaData.getColumnLabel(columnIndex);
+            Object value = resultSet.getObject(columnIndex);
+            ReflectionUtils.writeProperty(row, columnLabel, value);
+        }
     }
 
     /**

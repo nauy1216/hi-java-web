@@ -33,7 +33,7 @@ public class SqlSourceParser {
             jdbcSql.append(rawSql, index, start);
             jdbcSql.append("?");
             String propertyName = rawSql.substring(start + 2, end).trim();
-            parameterMappings.add(new ParameterMapping(propertyName));
+            parameterMappings.add(new ParameterMapping(parameterMappings.size() + 1, propertyName));
             index = end + 1;
         }
         return new BoundSql(normalizeSql(jdbcSql.toString()), parameterMappings);

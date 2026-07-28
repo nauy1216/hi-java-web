@@ -29,4 +29,14 @@ public class DefaultSqlSessionFactory implements SqlSessionFactory {
     public SqlSession openSession() {
         return new DefaultSqlSession(configuration);
     }
+
+    /**
+     * 获取解析完成后的全局配置对象。
+     *
+     * @return 全局配置对象
+     */
+    @Override
+    public Configuration getConfiguration() {
+        return configuration;
+    }
 }

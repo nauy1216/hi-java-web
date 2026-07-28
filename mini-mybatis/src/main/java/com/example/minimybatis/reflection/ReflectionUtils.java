@@ -60,6 +60,17 @@ public final class ReflectionUtils {
      */
     public static void writeProperty(Object target, String columnLabel, Object value) {
         String propertyName = toCamelCase(columnLabel);
+        writePropertyByName(target, propertyName, value);
+    }
+
+    /**
+     * 按 Java 属性名向对象写入属性。
+     *
+     * @param target 目标对象
+     * @param propertyName Java 属性名
+     * @param value 数据库字段值
+     */
+    public static void writePropertyByName(Object target, String propertyName, Object value) {
         Method setter = findSetter(target.getClass(), propertyName);
         if (setter != null) {
             invokeSetter(target, setter, value);

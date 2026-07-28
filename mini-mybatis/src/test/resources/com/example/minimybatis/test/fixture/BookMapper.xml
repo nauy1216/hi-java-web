@@ -3,8 +3,32 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.minimybatis.test.fixture.BookMapper">
+    <!-- resultMap 用来显式声明“数据库列名”和“Java 属性名”的对应关系。 -->
+    <resultMap id="BookResultMap" type="com.example.minimybatis.test.fixture.Book">
+        <!-- id 子标签表示主键字段映射。 -->
+        <id column="id" property="id"/>
+
+        <!-- result 子标签表示普通字段映射。 -->
+        <result column="isbn" property="isbn"/>
+
+        <!-- category_id 会被明确写入 Book.categoryId。 -->
+        <result column="category_id" property="categoryId"/>
+
+        <!-- publisher_id 会被明确写入 Book.publisherId。 -->
+        <result column="publisher_id" property="publisherId"/>
+
+        <!-- title 会被明确写入 Book.title。 -->
+        <result column="title" property="title"/>
+
+        <!-- price 会被明确写入 Book.price。 -->
+        <result column="price" property="price"/>
+
+        <!-- status 会被明确写入 Book.status。 -->
+        <result column="status" property="status"/>
+    </resultMap>
+
     <!-- select 节点和 MyBatis 一样，id 对应 Mapper 接口方法名。 -->
-    <select id="selectById" resultType="com.example.minimybatis.test.fixture.Book">
+    <select id="selectById" parameterType="java.lang.Long" resultMap="BookResultMap">
         SELECT id, isbn, title, category_id, publisher_id, price, status
         FROM book
         WHERE id = #{id}
@@ -27,4 +51,23 @@
         ORDER BY id ASC
         LIMIT #{limit}
     </select>
+
+    <!-- insert 节点暂时只解析成 MappedStatement，真正执行会放到阶段 3。 -->
+    <insert id="insert" parameterType="com.example.minimybatis.test.fixture.Book">
+        INSERT INTO book (isbn, title, category_id, publisher_id, price, status)
+        VALUES (#{isbn}, #{title}, #{categoryId}, #{publisherId}, #{price}, #{status})
+    </insert>
+
+    <!-- update 节点暂时只解析成 MappedStatement，真正执行会放到阶段 3。 -->
+    <update id="updateTitleById" parameterType="com.example.minimybatis.test.fixture.Book">
+        UPDATE book
+        SET title = #{title}
+        WHERE id = #{id}
+    </update>
+
+    <!-- delete 节点暂时只解析成 MappedStatement，真正执行会放到阶段 3。 -->
+    <delete id="deleteById" parameterType="java.lang.Long">
+        DELETE FROM book
+        WHERE id = #{id}
+    </delete>
 </mapper>

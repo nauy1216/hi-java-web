@@ -48,18 +48,18 @@ Mapper 接口方法
 
 目标：理解 MyBatis 如何管理 SQL。
 
-- [ ] 实现 `SqlCommandType`，区分 `SELECT / INSERT / UPDATE / DELETE`。
-- [ ] 实现 `ParameterMapping`，保存参数名和参数顺序。
-- [ ] 实现 `BoundSql`，保存最终 SQL 和参数映射。
-- [ ] 支持 Mapper `namespace`。
-- [ ] 支持 statement `id`。
-- [ ] 支持 `parameterType`。
-- [ ] 支持 `resultType`。
-- [ ] 支持简化版 `resultMap`。
-- [ ] 支持 `<select>`。
-- [ ] 支持 `<insert>`。
-- [ ] 支持 `<update>`。
-- [ ] 支持 `<delete>`。
+- [x] 实现 `SqlCommandType`，区分 `SELECT / INSERT / UPDATE / DELETE`。
+- [x] 实现 `ParameterMapping`，保存参数名和参数顺序。
+- [x] 实现 `BoundSql`，保存最终 SQL 和参数映射。
+- [x] 支持 Mapper `namespace`。
+- [x] 支持 statement `id`。
+- [x] 支持 `parameterType`。
+- [x] 支持 `resultType`。
+- [x] 支持简化版 `resultMap`。
+- [x] 支持 `<select>`。
+- [x] 支持 `<insert>`。
+- [x] 支持 `<update>`。
+- [x] 支持 `<delete>`。
 
 示例：
 

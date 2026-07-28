@@ -33,6 +33,11 @@ public class Configuration {
     private final Map<String, MappedStatement> mappedStatements = new LinkedHashMap<>();
 
     /**
+     * 所有 resultMap 映射。
+     */
+    private final Map<String, ResultMap> resultMaps = new LinkedHashMap<>();
+
+    /**
      * 获取 JDBC 驱动类名。
      *
      * @return JDBC 驱动类名
@@ -114,6 +119,15 @@ public class Configuration {
     }
 
     /**
+     * 注册一个 resultMap。
+     *
+     * @param resultMap resultMap 映射
+     */
+    public void addResultMap(ResultMap resultMap) {
+        resultMaps.put(resultMap.getId(), resultMap);
+    }
+
+    /**
      * 根据 statementId 获取 SQL 映射。
      *
      * @param statementId SQL 映射 ID
@@ -125,5 +139,19 @@ public class Configuration {
             throw new IllegalArgumentException("MappedStatement not found: " + statementId);
         }
         return mappedStatement;
+    }
+
+    /**
+     * 根据 resultMapId 获取 resultMap。
+     *
+     * @param resultMapId resultMap 完整 ID
+     * @return resultMap 映射
+     */
+    public ResultMap getResultMap(String resultMapId) {
+        ResultMap resultMap = resultMaps.get(resultMapId);
+        if (resultMap == null) {
+            throw new IllegalArgumentException("ResultMap not found: " + resultMapId);
+        }
+        return resultMap;
     }
 }

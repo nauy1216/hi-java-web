@@ -20,6 +20,8 @@ Mapper 接口
 
 已完成阶段 1：最小闭环。
 
+已完成阶段 2：Mapper XML 能力。
+
 当前已经支持：
 
 - 模仿 MyBatis 官方 API：`Resources.getResourceAsStream(...)`。
@@ -45,6 +47,20 @@ Mapper 接口
 - 绑定简单参数和 JavaBean 参数。
 - 使用 JDBC `PreparedStatement` 执行查询。
 - 把 `ResultSet` 映射成 Java Bean。
+- 支持 `SqlCommandType` 区分 `SELECT / INSERT / UPDATE / DELETE`。
+- 支持 `MappedStatement` 保存 `namespace`、`id`、`statementId`。
+- 支持 `MappedStatement` 保存 `parameterType`。
+- 支持 `MappedStatement` 保存 `resultType`。
+- 支持简化版 `resultMap`。
+- 支持 `<select>` 使用 `resultType`。
+- 支持 `<select>` 使用 `resultMap`。
+- 支持解析 `<insert>`。
+- 支持解析 `<update>`。
+- 支持解析 `<delete>`。
+- 支持 `ParameterMapping` 保存参数名和参数顺序。
+- 支持 `SqlSessionFactory.getConfiguration()` 查看解析后的配置对象。
+
+注意：阶段 2 的 `<insert>`、`<update>`、`<delete>` 目前只完成 XML 解析和元数据保存，真正执行会放到阶段 3。
 
 ## MyBatis 风格用法
 
@@ -80,6 +96,33 @@ try (SqlSession sqlSession = sqlSessionFactory.openSession()) {
         <mapper resource="com/example/minimybatis/test/fixture/BookMapper.xml"/>
     </mappers>
 </configuration>
+```
+
+Mapper XML 示例：
+
+```xml
+<mapper namespace="com.example.minimybatis.test.fixture.BookMapper">
+    <resultMap id="BookResultMap" type="com.example.minimybatis.test.fixture.Book">
+        <id column="id" property="id"/>
+        <result column="isbn" property="isbn"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="publisher_id" property="publisherId"/>
+        <result column="title" property="title"/>
+        <result column="price" property="price"/>
+        <result column="status" property="status"/>
+    </resultMap>
+
+    <select id="selectById" parameterType="java.lang.Long" resultMap="BookResultMap">
+        SELECT id, isbn, title, category_id, publisher_id, price, status
+        FROM book
+        WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.example.minimybatis.test.fixture.Book">
+        INSERT INTO book (isbn, title, category_id, publisher_id, price, status)
+        VALUES (#{isbn}, #{title}, #{categoryId}, #{publisherId}, #{price}, #{status})
+    </insert>
+</mapper>
 ```
 
 ## 运行测试
