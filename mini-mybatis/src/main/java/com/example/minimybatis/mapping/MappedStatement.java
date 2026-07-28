@@ -45,6 +45,21 @@ public class MappedStatement {
     private final ResultMap resultMap;
 
     /**
+     * 是否使用数据库生成的主键。
+     */
+    private final boolean useGeneratedKeys;
+
+    /**
+     * 生成主键要写回的 Java 属性名。
+     */
+    private final String keyProperty;
+
+    /**
+     * 生成主键对应的数据库列名。
+     */
+    private final String keyColumn;
+
+    /**
      * 创建 SQL 映射。
      *
      * @param namespace Mapper 命名空间
@@ -55,6 +70,9 @@ public class MappedStatement {
      * @param parameterType 参数类型
      * @param resultType 返回值类型
      * @param resultMap 简化版 resultMap
+     * @param useGeneratedKeys 是否使用数据库生成的主键
+     * @param keyProperty 生成主键要写回的 Java 属性名
+     * @param keyColumn 生成主键对应的数据库列名
      */
     public MappedStatement(String namespace,
                            String id,
@@ -63,7 +81,10 @@ public class MappedStatement {
                            String sql,
                            Class<?> parameterType,
                            Class<?> resultType,
-                           ResultMap resultMap) {
+                           ResultMap resultMap,
+                           boolean useGeneratedKeys,
+                           String keyProperty,
+                           String keyColumn) {
         this.namespace = namespace;
         this.id = id;
         this.statementId = statementId;
@@ -72,6 +93,9 @@ public class MappedStatement {
         this.parameterType = parameterType;
         this.resultType = resultType;
         this.resultMap = resultMap;
+        this.useGeneratedKeys = useGeneratedKeys;
+        this.keyProperty = keyProperty;
+        this.keyColumn = keyColumn;
     }
 
     /**
@@ -144,5 +168,32 @@ public class MappedStatement {
      */
     public ResultMap getResultMap() {
         return resultMap;
+    }
+
+    /**
+     * 判断是否使用数据库生成的主键。
+     *
+     * @return 使用生成主键返回 true
+     */
+    public boolean isUseGeneratedKeys() {
+        return useGeneratedKeys;
+    }
+
+    /**
+     * 获取生成主键要写回的 Java 属性名。
+     *
+     * @return Java 属性名
+     */
+    public String getKeyProperty() {
+        return keyProperty;
+    }
+
+    /**
+     * 获取生成主键对应的数据库列名。
+     *
+     * @return 数据库列名
+     */
+    public String getKeyColumn() {
+        return keyColumn;
     }
 }

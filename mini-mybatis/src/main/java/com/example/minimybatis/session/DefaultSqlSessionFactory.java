@@ -27,7 +27,18 @@ public class DefaultSqlSessionFactory implements SqlSessionFactory {
      */
     @Override
     public SqlSession openSession() {
-        return new DefaultSqlSession(configuration);
+        return openSession(false);
+    }
+
+    /**
+     * 打开一个新的默认 SqlSession，并指定是否自动提交事务。
+     *
+     * @param autoCommit 是否自动提交
+     * @return SqlSession
+     */
+    @Override
+    public SqlSession openSession(boolean autoCommit) {
+        return new DefaultSqlSession(configuration, autoCommit);
     }
 
     /**

@@ -75,15 +75,15 @@ Mapper 接口方法
 
 目标：从查询扩展到完整数据库操作。
 
-- [ ] 实现 `insert`。
-- [ ] 实现 `update`。
-- [ ] 实现 `delete`。
-- [ ] 实现 `commit`。
-- [ ] 实现 `rollback`。
-- [ ] 实现 `openSession()`。
-- [ ] 实现 `openSession(true)`。
-- [ ] 实现 `autoCommit` 控制。
-- [ ] 支持简化版 `useGeneratedKeys`。
+- [x] 实现 `insert`。
+- [x] 实现 `update`。
+- [x] 实现 `delete`。
+- [x] 实现 `commit`。
+- [x] 实现 `rollback`。
+- [x] 实现 `openSession()`。
+- [x] 实现 `openSession(true)`。
+- [x] 实现 `autoCommit` 控制。
+- [x] 支持简化版 `useGeneratedKeys`。
 
 目标 API：
 

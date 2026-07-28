@@ -135,6 +135,9 @@ public class MapperXmlParser {
         Class<?> parameterType = resolveClassIfPresent(statementElement.getAttribute("parameterType"), "parameterType");
         ResultMap resultMap = resolveResultMapIfPresent(namespace, statementElement.getAttribute("resultMap"));
         Class<?> resultType = resolveResultType(statementElement, resultMap, sqlCommandType);
+        boolean useGeneratedKeys = Boolean.parseBoolean(statementElement.getAttribute("useGeneratedKeys"));
+        String keyProperty = blankToNull(statementElement.getAttribute("keyProperty"));
+        String keyColumn = blankToNull(statementElement.getAttribute("keyColumn"));
         configuration.addMappedStatement(new MappedStatement(
                 namespace,
                 id,
@@ -143,7 +146,10 @@ public class MapperXmlParser {
                 sql,
                 parameterType,
                 resultType,
-                resultMap
+                resultMap,
+                useGeneratedKeys,
+                keyProperty,
+                keyColumn
         ));
     }
 
@@ -225,5 +231,18 @@ public class MapperXmlParser {
         } catch (ClassNotFoundException ex) {
             throw new IllegalArgumentException("Cannot resolve " + attributeName + ": " + className, ex);
         }
+    }
+
+    /**
+     * 把空字符串统一转换为 null。
+     *
+     * @param value 原始字符串
+     * @return 非空字符串或 null
+     */
+    private String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value;
     }
 }

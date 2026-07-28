@@ -13,6 +13,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,6 +44,69 @@ public class SimpleExecutor {
             }
         } catch (SQLException ex) {
             throw new IllegalStateException("Failed to execute query: " + mappedStatement.getStatementId(), ex);
+        }
+    }
+
+    /**
+     * 执行新增、修改、删除。
+     *
+     * @param connection JDBC 连接
+     * @param mappedStatement SQL 映射
+     * @param parameter SQL 参数
+     * @return 影响行数
+     */
+    public int update(Connection connection, MappedStatement mappedStatement, Object parameter) {
+        BoundSql boundSql = sqlSourceParser.parse(mappedStatement.getSql());
+        try (PreparedStatement statement = prepareUpdateStatement(connection, mappedStatement, boundSql)) {
+            bindParameters(statement, boundSql, parameter);
+            int affectedRows = statement.executeUpdate();
+            writeGeneratedKeyIfNecessary(statement, mappedStatement, parameter);
+            return affectedRows;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to execute update: " + mappedStatement.getStatementId(), ex);
+        }
+    }
+
+    /**
+     * 创建用于增删改的 PreparedStatement。
+     *
+     * @param connection JDBC 连接
+     * @param mappedStatement SQL 映射
+     * @param boundSql 解析后的 SQL
+     * @return PreparedStatement
+     * @throws SQLException 创建语句失败时抛出
+     */
+    private PreparedStatement prepareUpdateStatement(Connection connection,
+                                                     MappedStatement mappedStatement,
+                                                     BoundSql boundSql) throws SQLException {
+        if (mappedStatement.isUseGeneratedKeys()) {
+            if (mappedStatement.getKeyColumn() != null) {
+                return connection.prepareStatement(boundSql.getSql(), new String[]{mappedStatement.getKeyColumn()});
+            }
+            return connection.prepareStatement(boundSql.getSql(), Statement.RETURN_GENERATED_KEYS);
+        }
+        return connection.prepareStatement(boundSql.getSql());
+    }
+
+    /**
+     * 如果 SQL 开启了 useGeneratedKeys，则读取数据库生成的主键并写回参数对象。
+     *
+     * @param statement PreparedStatement
+     * @param mappedStatement SQL 映射
+     * @param parameter SQL 参数
+     * @throws SQLException 读取生成主键失败时抛出
+     */
+    private void writeGeneratedKeyIfNecessary(PreparedStatement statement,
+                                              MappedStatement mappedStatement,
+                                              Object parameter) throws SQLException {
+        if (!mappedStatement.isUseGeneratedKeys() || mappedStatement.getKeyProperty() == null || parameter == null) {
+            return;
+        }
+        try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+            if (generatedKeys.next()) {
+                Object keyValue = generatedKeys.getObject(1);
+                ReflectionUtils.writePropertyByName(parameter, mappedStatement.getKeyProperty(), keyValue);
+            }
         }
     }
 

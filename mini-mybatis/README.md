@@ -22,6 +22,8 @@ Mapper 接口
 
 已完成阶段 2：Mapper XML 能力。
 
+已完成阶段 3：增删改查和事务。
+
 当前已经支持：
 
 - 模仿 MyBatis 官方 API：`Resources.getResourceAsStream(...)`。
@@ -59,8 +61,15 @@ Mapper 接口
 - 支持解析 `<delete>`。
 - 支持 `ParameterMapping` 保存参数名和参数顺序。
 - 支持 `SqlSessionFactory.getConfiguration()` 查看解析后的配置对象。
-
-注意：阶段 2 的 `<insert>`、`<update>`、`<delete>` 目前只完成 XML 解析和元数据保存，真正执行会放到阶段 3。
+- 支持 `SqlSession.insert()` 执行新增。
+- 支持 `SqlSession.update()` 执行修改。
+- 支持 `SqlSession.delete()` 执行删除。
+- 支持 Mapper 代理自动分发 `select / insert / update / delete`。
+- 支持 `SqlSession.commit()` 提交事务。
+- 支持 `SqlSession.rollback()` 回滚事务。
+- 支持 `SqlSessionFactory.openSession()` 创建手动提交会话。
+- 支持 `SqlSessionFactory.openSession(true)` 创建自动提交会话。
+- 支持简化版 `useGeneratedKeys`，可以把自增主键写回参数对象。
 
 ## MyBatis 风格用法
 
@@ -118,12 +127,40 @@ Mapper XML 示例：
         WHERE id = #{id}
     </select>
 
-    <insert id="insert" parameterType="com.example.minimybatis.test.fixture.Book">
+    <insert id="insert"
+            parameterType="com.example.minimybatis.test.fixture.Book"
+            useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
         INSERT INTO book (isbn, title, category_id, publisher_id, price, status)
         VALUES (#{isbn}, #{title}, #{categoryId}, #{publisherId}, #{price}, #{status})
     </insert>
 </mapper>
 ```
+
+增删改和事务示例：
+
+```java
+try (SqlSession sqlSession = sqlSessionFactory.openSession()) {
+    BookMapper mapper = sqlSession.getMapper(BookMapper.class);
+    Book book = new Book();
+    book.setIsbn("978-demo");
+    book.setTitle("mini-mybatis demo");
+    book.setCategoryId(1L);
+    book.setPublisherId(1L);
+    book.setPrice(new BigDecimal("39.90"));
+    book.setStatus("published");
+
+    mapper.insert(book);
+    book.setTitle("mini-mybatis updated");
+    mapper.updateTitleById(book);
+    mapper.deleteById(book.getId());
+
+    sqlSession.commit();
+}
+```
+
+`openSession()` 默认是手动提交，适合学习事务边界；`openSession(true)` 是自动提交，执行每条增删改后数据库会立即提交。
 
 ## 运行测试
 

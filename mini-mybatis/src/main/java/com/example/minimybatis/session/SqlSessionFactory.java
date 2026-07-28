@@ -16,6 +16,14 @@ public interface SqlSessionFactory {
     SqlSession openSession();
 
     /**
+     * 打开一个新的 SqlSession，并指定是否自动提交事务。
+     *
+     * @param autoCommit 是否自动提交
+     * @return SqlSession
+     */
+    SqlSession openSession(boolean autoCommit);
+
+    /**
      * 获取解析完成后的全局配置对象。
      *
      * @return 全局配置对象

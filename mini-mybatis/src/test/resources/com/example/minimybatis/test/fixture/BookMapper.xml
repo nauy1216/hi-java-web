@@ -52,20 +52,24 @@
         LIMIT #{limit}
     </select>
 
-    <!-- insert 节点暂时只解析成 MappedStatement，真正执行会放到阶段 3。 -->
-    <insert id="insert" parameterType="com.example.minimybatis.test.fixture.Book">
+    <!-- insert 节点支持 useGeneratedKeys，新增成功后会把数据库生成的 id 写回 Book.id。 -->
+    <insert id="insert"
+            parameterType="com.example.minimybatis.test.fixture.Book"
+            useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
         INSERT INTO book (isbn, title, category_id, publisher_id, price, status)
         VALUES (#{isbn}, #{title}, #{categoryId}, #{publisherId}, #{price}, #{status})
     </insert>
 
-    <!-- update 节点暂时只解析成 MappedStatement，真正执行会放到阶段 3。 -->
+    <!-- update 节点现在可以通过 SqlSession.update 或 Mapper 代理真正执行。 -->
     <update id="updateTitleById" parameterType="com.example.minimybatis.test.fixture.Book">
         UPDATE book
         SET title = #{title}
         WHERE id = #{id}
     </update>
 
-    <!-- delete 节点暂时只解析成 MappedStatement，真正执行会放到阶段 3。 -->
+    <!-- delete 节点现在可以通过 SqlSession.delete 或 Mapper 代理真正执行。 -->
     <delete id="deleteById" parameterType="java.lang.Long">
         DELETE FROM book
         WHERE id = #{id}

@@ -29,4 +29,28 @@ public interface BookMapper {
      * @return 图书列表
      */
     List<Book> selectByCondition(BookCondition condition);
+
+    /**
+     * 新增图书。
+     *
+     * @param book 图书对象
+     * @return 影响行数
+     */
+    int insert(Book book);
+
+    /**
+     * 按 ID 修改图书标题。
+     *
+     * @param book 图书对象
+     * @return 影响行数
+     */
+    int updateTitleById(Book book);
+
+    /**
+     * 按 ID 删除图书。
+     *
+     * @param id 图书 ID
+     * @return 影响行数
+     */
+    int deleteById(Long id);
 }

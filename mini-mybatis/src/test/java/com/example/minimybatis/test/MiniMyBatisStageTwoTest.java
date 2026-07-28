@@ -76,6 +76,9 @@ class MiniMyBatisStageTwoTest {
         assertEquals(Book.class, mappedStatement.getParameterType());
         assertNull(mappedStatement.getResultType());
         assertNull(mappedStatement.getResultMap());
+        assertEquals(true, mappedStatement.isUseGeneratedKeys());
+        assertEquals("id", mappedStatement.getKeyProperty());
+        assertEquals("id", mappedStatement.getKeyColumn());
     }
 
     /**
