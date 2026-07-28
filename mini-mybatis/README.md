@@ -16,6 +16,72 @@ Mapper 接口
 
 详细规划见 [todo.md](/Users/liuchengyuan2025/Documents/java/hi-java-web/mini-mybatis/todo.md)。
 
+## 当前进度
+
+已完成阶段 1：最小闭环。
+
+当前已经支持：
+
+- 模仿 MyBatis 官方 API：`Resources.getResourceAsStream(...)`。
+- 读取 `mybatis-config.xml`。
+- 支持 MyBatis 风格 `<configuration>`。
+- 支持 MyBatis 风格 `<properties resource="..."/>`。
+- 支持 `${}` 属性占位符。
+- 支持 MyBatis 风格 `<environments default="...">`。
+- 支持 MyBatis 风格 `<environment id="...">`。
+- 支持 MyBatis 风格 `<transactionManager type="JDBC"/>` 配置形状。
+- 支持 MyBatis 风格 `<dataSource type="UNPOOLED">` 配置形状。
+- 支持 MyBatis 风格 `<mappers>` 和 `<mapper resource="..."/>`。
+- 支持 MyBatis 风格 Mapper XML 的 `DOCTYPE`。
+- 读取 Mapper XML。
+- 把 `<select>` 解析成 `MappedStatement`。
+- 通过 `SqlSessionFactoryBuilder` 创建 `SqlSessionFactory`。
+- 通过 `SqlSessionFactory.openSession()` 打开 `SqlSession`。
+- 通过 `SqlSession.selectOne()` 查询单条记录。
+- 通过 `SqlSession.selectList()` 查询多条记录。
+- 通过 `SqlSession.getMapper()` 获取 Mapper 动态代理。
+- 通过 `statementId = namespace + "." + methodName` 定位 SQL。
+- 把 SQL 中的 `#{}` 解析成 JDBC `?`。
+- 绑定简单参数和 JavaBean 参数。
+- 使用 JDBC `PreparedStatement` 执行查询。
+- 把 `ResultSet` 映射成 Java Bean。
+
+## MyBatis 风格用法
+
+现在测试里的使用方式已经和 MyBatis 官方入门示例保持同一种形状：
+
+```java
+String resource = "mybatis-config.xml";
+InputStream inputStream = Resources.getResourceAsStream(resource);
+SqlSessionFactory sqlSessionFactory = new SqlSessionFactoryBuilder().build(inputStream);
+try (SqlSession sqlSession = sqlSessionFactory.openSession()) {
+    BookMapper mapper = sqlSession.getMapper(BookMapper.class);
+    Book book = mapper.selectById(1L);
+}
+```
+
+配置文件也改成 MyBatis 风格：
+
+```xml
+<configuration>
+    <properties resource="db.properties"/>
+    <environments default="development">
+        <environment id="development">
+            <transactionManager type="JDBC"/>
+            <dataSource type="UNPOOLED">
+                <property name="driver" value="${jdbc.driver}"/>
+                <property name="url" value="${jdbc.url}"/>
+                <property name="username" value="${jdbc.username}"/>
+                <property name="password" value="${jdbc.password}"/>
+            </dataSource>
+        </environment>
+    </environments>
+    <mappers>
+        <mapper resource="com/example/minimybatis/test/fixture/BookMapper.xml"/>
+    </mappers>
+</configuration>
+```
+
 ## 运行测试
 
 在 `hi-java-web` 根目录执行：

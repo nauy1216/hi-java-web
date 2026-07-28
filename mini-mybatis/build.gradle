@@ -9,6 +9,9 @@ repositories {
 }
 
 dependencies {
+    // mini-mybatis 主代码只使用 JDBC 标准 API；测试运行时需要 MySQL 驱动连接 library_system。
+    runtimeOnly 'mysql:mysql-connector-java:5.1.49'
+
     // 使用 JUnit 5 编写 mini-mybatis 的学习测试。
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 

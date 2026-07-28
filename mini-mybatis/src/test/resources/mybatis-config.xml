@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE configuration
+        PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+    <!-- properties 节点名称和 MyBatis 一样，用来引入外部属性文件。 -->
+    <properties resource="db.properties"/>
+
+    <!-- environments 节点名称和 MyBatis 一样，可以配置多个数据库环境。 -->
+    <environments default="development">
+        <!-- environment 节点名称和 MyBatis 一样，id 会被 environments.default 引用。 -->
+        <environment id="development">
+            <!-- transactionManager 节点名称和 MyBatis 一样；阶段 1 暂时只保留配置形状。 -->
+            <transactionManager type="JDBC"/>
+
+            <!-- dataSource 节点名称和 MyBatis 一样；阶段 1 使用 DriverManager 直接创建连接。 -->
+            <dataSource type="UNPOOLED">
+                <!-- driver 配置名和 MyBatis 一样，从 db.properties 读取 JDBC 驱动类名。 -->
+                <property name="driver" value="${jdbc.driver}"/>
+
+                <!-- url 配置名和 MyBatis 一样，从 db.properties 读取 JDBC URL。 -->
+                <property name="url" value="${jdbc.url}"/>
+
+                <!-- username 配置名和 MyBatis 一样，从 db.properties 读取数据库用户名。 -->
+                <property name="username" value="${jdbc.username}"/>
+
+                <!-- password 配置名和 MyBatis 一样，从 db.properties 读取数据库密码。 -->
+                <property name="password" value="${jdbc.password}"/>
+            </dataSource>
+        </environment>
+    </environments>
+
+    <!-- mappers 节点名称和 MyBatis 一样，用来注册 Mapper XML。 -->
+    <mappers>
+        <!-- mapper.resource 配置名和 MyBatis 一样，表示从 classpath 加载 Mapper XML。 -->
+        <mapper resource="com/example/minimybatis/test/fixture/BookMapper.xml"/>
+    </mappers>
+</configuration>

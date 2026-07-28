@@ -6,21 +6,21 @@
 
 目标：能通过 Mapper 接口调用 SQL，并返回 Java 对象。
 
-- [ ] 实现 `SqlSessionFactoryBuilder`。
-- [ ] 实现 `SqlSessionFactory`。
-- [ ] 实现 `SqlSession`。
-- [ ] 实现 `Configuration`，保存全局配置和所有 SQL 映射。
-- [ ] 实现 `MappedStatement`，表示一条 Mapper SQL。
-- [ ] 实现 XML 配置读取。
-- [ ] 实现 Mapper XML 读取。
-- [ ] 实现 Mapper 接口动态代理。
-- [ ] 实现 `MapperProxy`。
-- [ ] 实现 `statementId = namespace + "." + methodName` 的定位规则。
-- [ ] 实现 `selectOne`。
-- [ ] 实现 `selectList`。
-- [ ] 实现 `#{}` 参数占位符解析。
-- [ ] 实现 JDBC 执行 SQL。
-- [ ] 实现 `ResultSet -> Java Bean` 简化映射。
+- [x] 实现 `SqlSessionFactoryBuilder`。
+- [x] 实现 `SqlSessionFactory`。
+- [x] 实现 `SqlSession`。
+- [x] 实现 `Configuration`，保存全局配置和所有 SQL 映射。
+- [x] 实现 `MappedStatement`，表示一条 Mapper SQL。
+- [x] 实现 XML 配置读取。
+- [x] 实现 Mapper XML 读取。
+- [x] 实现 Mapper 接口动态代理。
+- [x] 实现 `MapperProxy`。
+- [x] 实现 `statementId = namespace + "." + methodName` 的定位规则。
+- [x] 实现 `selectOne`。
+- [x] 实现 `selectList`。
+- [x] 实现 `#{}` 参数占位符解析。
+- [x] 实现 JDBC 执行 SQL。
+- [x] 实现 `ResultSet -> Java Bean` 简化映射。
 
 目标写法：
 

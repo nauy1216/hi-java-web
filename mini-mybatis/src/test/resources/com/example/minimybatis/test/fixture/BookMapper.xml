@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.minimybatis.test.fixture.BookMapper">
+    <!-- select 节点和 MyBatis 一样，id 对应 Mapper 接口方法名。 -->
+    <select id="selectById" resultType="com.example.minimybatis.test.fixture.Book">
+        SELECT id, isbn, title, category_id, publisher_id, price, status
+        FROM book
+        WHERE id = #{id}
+    </select>
+
+    <!-- resultType 和 MyBatis 一样，表示每一行查询结果要映射成哪个 Java 类型。 -->
+    <select id="selectByStatus" resultType="com.example.minimybatis.test.fixture.Book">
+        SELECT id, isbn, title, category_id, publisher_id, price, status
+        FROM book
+        WHERE status = #{status}
+        ORDER BY id ASC
+        LIMIT 5
+    </select>
+
+    <!-- #{status} 和 #{limit} 会被 mini-mybatis 解析成 JDBC 的 ?。 -->
+    <select id="selectByCondition" resultType="com.example.minimybatis.test.fixture.Book">
+        SELECT id, isbn, title, category_id, publisher_id, price, status
+        FROM book
+        WHERE status = #{status}
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+</mapper>
