@@ -1,0 +1,44 @@
+plugins {
+    // java 插件提供 compileJava、test 等基础任务。
+    id 'java'
+}
+
+repositories {
+    // 测试框架从 Maven Central 下载；mini-mybatis 主代码会尽量使用 JDK 标准库实现。
+    mavenCentral()
+}
+
+dependencies {
+    // 使用 JUnit 5 编写 mini-mybatis 的学习测试。
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+
+    // Gradle 运行 JUnit 5 时需要 JUnit Platform Launcher。
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+java {
+    // 使用 JDK 17，和当前工作区保持一致。
+    sourceCompatibility = JavaVersion.VERSION_17
+
+    // 编译出的字节码也面向 JDK 17。
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // 源码和注释中包含中文，统一使用 UTF-8。
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    // 启用 JUnit 5 平台。
+    useJUnitPlatform()
+
+    // 固定测试 JVM 编码，减少中文日志乱码概率。
+    jvmArgs '-Dfile.encoding=UTF-8'
+
+    // 展示测试通过、跳过、失败。
+    testLogging {
+        // 输出测试事件，方便观察学习用例是否执行。
+        events 'passed', 'failed', 'skipped'
+    }
+}
