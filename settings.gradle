@@ -22,5 +22,8 @@ include 'jdbc-example'
 // 注册 mybatis-example 子项目：使用 MyBatis 操作 library_system 数据库。
 include 'mybatis-example'
 
+// 注册 mybatis-plus-example 子项目：使用 Druid 和 MyBatis-Plus 操作 library_system 数据库。
+include 'mybatis-plus-example'
+
 // 注册 mini-mybatis 子项目：用于学习 MyBatis 核心原理的简化实现。
 include 'mini-mybatis'
