@@ -27,3 +27,6 @@ include 'mybatis-plus-example'
 
 // 注册 mini-mybatis 子项目：用于学习 MyBatis 核心原理的简化实现。
 include 'mini-mybatis'
+
+// 注册 XXL-JOB 学习示例子项目；其源码、Docker 和文档均位于独立目录。
+include 'xxl-job-example'
