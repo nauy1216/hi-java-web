@@ -1,0 +1,24 @@
+server:
+  # 执行器自己的 HTTP 端口，Admin 会通过注册地址访问它。
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: xxl-job-example
+
+xxl:
+  job:
+    # 调度中心地址；本示例的 Admin 端口映射到了宿主机 8080。
+    admin:
+      addresses: ${XXL_JOB_ADMIN_ADDRESSES:http://127.0.0.1:8080}
+      access-token: ${XXL_JOB_ACCESS_TOKEN:default_token}
+      timeout: ${XXL_JOB_ADMIN_TIMEOUT:3}
+    executor:
+      enabled: ${XXL_JOB_EXECUTOR_ENABLED:true}
+      # appname 必须与 Admin 中的执行器 AppName 完全一致。
+      appname: ${XXL_JOB_EXECUTOR_APPNAME:xxl-job-example-executor}
+      address: ${XXL_JOB_EXECUTOR_ADDRESS:}
+      ip: ${XXL_JOB_EXECUTOR_IP:}
+      port: ${XXL_JOB_EXECUTOR_PORT:9999}
+      logpath: ${XXL_JOB_EXECUTOR_LOGPATH:./logs/xxl-job}
+      log-retention-days: ${XXL_JOB_EXECUTOR_LOG_RETENTION_DAYS:30}
