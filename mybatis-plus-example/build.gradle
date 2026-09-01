@@ -1,0 +1,51 @@
+plugins {
+    // java 插件提供 compileJava、test 等基础任务。
+    id 'java'
+}
+
+repositories {
+    // MyBatis-Plus、Druid、MySQL 驱动和测试依赖都从 Maven Central 下载。
+    mavenCentral()
+}
+
+dependencies {
+    // MyBatis-Plus 核心与扩展模块，提供 BaseMapper、Wrapper、分页和批处理等 API。
+    implementation 'com.baomidou:mybatis-plus-core:3.5.17'
+    implementation 'com.baomidou:mybatis-plus-extension:3.5.17'
+
+    // 3.5.9 起分页等依赖 JSqlParser 的插件需要单独引入。
+    implementation 'com.baomidou:mybatis-plus-jsqlparser:3.5.17'
+
+    // Druid 数据库连接池。
+    implementation 'com.alibaba:druid:1.2.23'
+
+    // library_system 使用 MySQL 5.6，因此继续使用兼容它的 JDBC 驱动。
+    runtimeOnly 'mysql:mysql-connector-java:5.1.49'
+
+    // MyBatis-Plus 通过 SLF4J 输出 SQL，Logback 负责控制台日志。
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly 'ch.qos.logback:logback-classic:1.5.6'
+
+    // 使用 JUnit 5 编写可运行的 API 学习用例。
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+java {
+    // 与工作区其他模块保持一致。
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    jvmArgs '-Dfile.encoding=UTF-8'
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        showStandardStreams = true
+    }
+}

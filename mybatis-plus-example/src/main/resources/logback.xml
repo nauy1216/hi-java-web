@@ -1,0 +1,16 @@
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level [%thread] %logger{56} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Mapper DEBUG 日志会显示 SQL、参数、影响行数和查询总数。 -->
+    <logger name="com.example.mybatisplusexample.mapper" level="DEBUG"/>
+    <logger name="com.baomidou.mybatisplus" level="INFO"/>
+    <logger name="com.alibaba.druid.pool" level="INFO"/>
+
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
