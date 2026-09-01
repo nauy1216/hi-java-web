@@ -23,6 +23,8 @@ services:
 
   xxl-job-admin:
     image: xuxueli/xxl-job-admin:3.4.2
+    # 官方 3.4.2 镜像提供 amd64 架构；Apple Silicon 使用 Docker Desktop 的兼容运行。
+    platform: linux/amd64
     container_name: xxl-job-example-admin
     environment:
       PARAMS: >-
